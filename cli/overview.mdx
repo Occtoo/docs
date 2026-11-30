@@ -1,0 +1,66 @@
+---
+title: "Occtoo CLI"
+sidebarTitle: "Overview"
+description: "Manage your Occtoo organization from the terminal, from scripts and from CI"
+---
+
+The Occtoo CLI is one program, `occtoo`, that lets you work with Occtoo from a terminal. You can create sources, import files, upload media, build cards and destinations, and watch events, without opening Studio or writing HTTP calls.
+
+The CLI talks to the public Occtoo API at `https://api.occtoo.com`. Anything it does, you can also do with the [REST API](/api-reference/overview).
+
+<Note>
+  The CLI is at version 0.1.0 and has no release yet. You build it from source with Cargo. Commands, flags and JSON output can still change before version 1.0.
+</Note>
+
+## What you can do
+
+- **Get data in.** Create sources and properties, import CSV, Excel and Avro files of any size, and write single entries.
+- **Upload media.** Upload files and whole folders into a media source, give them properties from a spreadsheet, and convert images.
+- **Model your data.** Manage card definitions, segments, relations and lifecycles.
+- **Publish APIs.** Create destinations, versions and endpoints, and publish them.
+- **React to changes.** Watch live events, read past events, and manage webhooks, queues and durable consumers.
+- **Administer the organization.** Manage applications, managed tags and languages.
+- **Try Occtoo quickly.** Fill an organization with realistic demo data, and remove it again.
+
+## How it works
+
+Every command follows the same pattern: `occtoo <noun> <verb>`.
+
+```bash
+occtoo sources list
+occtoo cards show product
+occtoo media upload ./photos --to productImages
+```
+
+In a terminal, the CLI helps you: it shows readable tables, lets you pick from lists, and asks questions when you leave out details. In a script, it never asks anything. You pass JSON in and get JSON out with `--output json`. See [Scripting and CI](/cli/scripting).
+
+## Command groups
+
+| Command | What it manages |
+| --- | --- |
+| [`occtoo auth`, `occtoo whoami`](/cli/authentication) | Sign-in, credentials and who you are signed in as |
+| [`occtoo sources`](/cli/commands/sources) | Sources, properties, folders, entries, and file imports |
+| [`occtoo cards`](/cli/commands/cards) | Card definitions, card entry search, and exports |
+| [`occtoo segments`](/cli/commands/segments) | Named selections of the entries of a card |
+| [`occtoo relations`](/cli/commands/relations) | Links between the cards of two card definitions |
+| [`occtoo lifecycles`](/cli/commands/lifecycles) | Steps and rules that tell how far an entry has come |
+| [`occtoo destinations`](/cli/commands/destinations) | Destination APIs, their versions and endpoints |
+| [`occtoo media`](/cli/commands/media) | Media uploads, assets, image conversion and presets |
+| [`occtoo events`](/cli/commands/events) | Live and past events, and event destinations |
+| [`occtoo applications`](/cli/commands/applications) | Applications (client id and secret) and their access |
+| [`occtoo managed-tags`](/cli/commands/managed-tags) | Managed tags and their values |
+| [`occtoo languages`](/cli/commands/languages) | The languages of the organization |
+| [`occtoo demo`](/cli/commands/demo) | Demo data to try Occtoo out |
+
+Run `occtoo --help`, or `--help` after any command, to see its arguments, flags and examples.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Install the CLI" icon="download" href="/cli/installation">
+    Build and install `occtoo` with Cargo.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/cli/quickstart">
+    Seed demo data, look at it, watch events and clean up.
+  </Card>
+</CardGroup>
