@@ -1,6 +1,6 @@
 ---
 title: "Configuration"
-description: "Manage sources, source properties, applications, and managed tags over REST."
+description: "Manage sources, cards, segments, lifecycles, destinations, applications, and managed tags over REST."
 ---
 
 The Configuration API lets you manage tenant configuration from your own code. It works on the same configuration as Studio, so changes made through the API show up in Studio and the other way around.
@@ -11,7 +11,25 @@ https://api.occtoo.com
 
 <Columns cols={3}>
   <Card title="Sources">
-    List, create, update, and delete [sources](/concepts/source) under `/v1/sources`, and manage each source's properties.
+    List, create, update, purge, and delete [sources](/concepts/source) under `/v1/sources`, and manage each source's properties and folders.
+  </Card>
+  <Card title="Card definitions">
+    Create and change [cards](/concepts/card) under `/v1/card-definitions`, activate pending property changes, and export entries to a file.
+  </Card>
+  <Card title="Relation definitions">
+    Define how cards relate to each other under `/v1/relation-definitions`.
+  </Card>
+  <Card title="Lifecycles">
+    Draft, preview, and activate card lifecycles under `/v1/card-definitions/{cardId}/lifecycles` and `/v1/lifecycles`.
+  </Card>
+  <Card title="Segments">
+    Manage the [segments](/concepts/segment) of a card under `/v1/card-definitions/{cardId}/segments`.
+  </Card>
+  <Card title="Destinations">
+    Manage [destinations](/concepts/destination), their versions and endpoints under `/v1/destinations`, and publish versions.
+  </Card>
+  <Card title="Languages">
+    Read and replace the languages of your tenant under `/v1/languages`.
   </Card>
   <Card title="Applications">
     Create [applications](/concepts/applications) and control their scopes and resource access under `/v1/applications`.
@@ -32,7 +50,11 @@ Each operation requires one scope:
 
 | Resource | Read | Write |
 | --- | --- | --- |
-| Sources and source properties | `read:sources` | `write:sources` |
+| Sources, source properties, and source folders | `read:sources` | `write:sources` |
+| Card definitions, relation definitions, lifecycles, and languages | `read:cards` | `write:cards` |
+| Card exports | `read:cards` | `read:cards` |
+| Segments | `read:segments` | `write:segments` |
+| Destinations, destination versions, and destination endpoints | `read:destinations` | `write:destinations` |
 | Applications | `read:applications` | `write:applications` |
 | Managed tags and managed tag values | `read:cards` | `write:cards` |
 
@@ -42,7 +64,7 @@ An Application restricted to specific sources only sees those sources. `GET /v1/
 
 List endpoints use forward-only keyset pagination:
 
-- `limit` sets the page size. The default is 50 and the maximum is 200.
+- `limit` sets the page size. The default is 50 and the maximum is 200. Lifecycle lists default to 25, with a maximum of 100.
 - `after` continues from the previous page. Pass the `after` value from the last response; `null` means you have reached the end.
 - `includeTotalCount=true` adds `totalCount` to the response. Otherwise it is `null`.
 
@@ -85,6 +107,10 @@ curl --get 'https://api.occtoo.com/v1/sources' \
 Call `GET /v1/applications/access-catalog` to discover what an Application can be granted. The catalog is a tree of access nodes. Use the `key` of `Scope` nodes in `scopeKeys`, `Resource` nodes in `resourceSelectors`, and `Api` nodes in `apiSelectors` when you create or update an Application.
 
 `POST /v1/applications` returns the client secret once. Store it securely; later reads never return it. Deleting an Application revokes its credentials.
+
+## Pending changes
+
+Card property changes are saved as pending changes. They take effect when you call `POST /v1/card-definitions/{cardId}/activations`. Lifecycles work the same way with `POST /v1/lifecycles/{id}/activations`. Destination versions go live when you publish them with `POST /v1/destinations/{destinationId}/versions/{version}/publications`.
 
 ## Asynchronous changes
 
