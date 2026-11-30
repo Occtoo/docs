@@ -5,6 +5,10 @@ rss: true
 ---
 
 <Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]} description="Entry expiration, status page, managed tag events and live destination changes">
+  ## GraphQL API
+
+  One GraphQL endpoint, `https://api.occtoo.com/graphql`, now covers sources, entries, cards, segments, managed tags, destinations, media, events and metrics, access, and Studio settings. It combines four services into one schema with about 77 queries and 143 mutations, each tagged with one of ten areas. Authenticate with an Application access token, and explore the schema in Nitro at the endpoint. See [GraphQL API](/api-reference/graphql/overview) and the [announcement](/announcements/graphql-api).
+
   ## Data-source entry expiration
 
   Automatically delete source entries after their content remains unchanged for a period you choose. Set **Entry expiration** when creating or editing a source in Studio, using hours or days, and see the setting in the source header. Durations must resolve to whole hours, from 24 hours through 36,500 days.

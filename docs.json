@@ -256,6 +256,14 @@
             ]
           },
           {
+            "group": "GraphQL API",
+            "pages": [
+              "api-reference/graphql/overview",
+              "api-reference/graphql/getting-started",
+              "api-reference/graphql/conventions"
+            ]
+          },
+          {
             "group": "Ingest API",
             "openapi": "/api-reference/openapi/ingest.json",
             "pages": [
@@ -383,6 +391,7 @@
         "icon": "bullhorn",
         "pages": [
           "announcements/overview",
+          "announcements/graphql-api",
           "announcements/data-source-ttl",
           "announcements/media-management",
           "announcements/untyped-ingest-api-deprecation"
