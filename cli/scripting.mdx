@@ -93,7 +93,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install the Occtoo CLI
-        run: cargo install --git https://github.com/Occtoo/cli occtoo-cli
+        run: |
+          curl -fsSL https://get.occtoo.com | OCCTOO_VERSION=v0.1.0 sh
+          echo "$HOME/.occtoo/bin" >> "$GITHUB_PATH"
       - name: Import products
         env:
           OCCTOO_CLIENT_ID: ${{ secrets.OCCTOO_CLIENT_ID }}

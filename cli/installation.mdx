@@ -4,22 +4,28 @@ sidebarTitle: "Installation"
 description: "Build and install the occtoo command with Cargo"
 ---
 
-The CLI is written in Rust and ships as one binary named `occtoo`. There is no release yet, so you build it from the source code on GitHub.
-
-## Requirements
-
-- [Rust and Cargo](https://www.rust-lang.org/tools/install), a recent stable version. The CLI uses the Rust 2024 edition.
-- Git.
+The CLI is one program named `occtoo`, built for macOS (Apple silicon and Intel), Linux (x86_64 and arm64) and Windows (x86_64). You don't need Rust or any other tools to install it.
 
 ## Install
 
-Install the latest version from the [Occtoo/cli](https://github.com/Occtoo/cli) repository:
+Run the install command for your system. On Windows, run it in PowerShell.
 
-```bash
-cargo install --git https://github.com/Occtoo/cli occtoo-cli
+<CodeGroup>
+
+```bash macOS and Linux
+curl -fsSL https://get.occtoo.com | sh
 ```
 
-Cargo builds the program and puts `occtoo` in `~/.cargo/bin`. Make sure that folder is on your `PATH`.
+```powershell Windows
+irm https://get.occtoo.com/install.ps1 | iex
+```
+
+</CodeGroup>
+
+The script downloads the latest [release](https://github.com/Occtoo/cli/releases) for your system, checks it against its SHA-256 checksum, and puts `occtoo` in `~/.occtoo/bin` (`%USERPROFILE%\.occtoo\bin` on Windows). It doesn't need administrator rights.
+
+- On macOS and Linux, it prints the line that adds that folder to your `PATH`. Add it to your shell's startup file, such as `~/.zshrc`.
+- On Windows, it adds the folder to your `PATH` itself. Open a new terminal to use `occtoo`.
 
 Check that it works:
 
@@ -31,13 +37,42 @@ occtoo --version
 occtoo 0.1.0
 ```
 
-## Update
+### Options
 
-Run the same command again with `--force` to build the latest version:
+Two environment variables change what the script does:
+
+| Variable | What it does |
+| --- | --- |
+| `OCCTOO_VERSION` | Installs a given release, for example `v0.1.0`, instead of the latest one |
+| `OCCTOO_INSTALL_DIR` | Installs into another folder |
 
 ```bash
-cargo install --git https://github.com/Occtoo/cli occtoo-cli --force
+curl -fsSL https://get.occtoo.com | OCCTOO_VERSION=v0.1.0 sh
 ```
+
+### Install by hand
+
+Every [release](https://github.com/Occtoo/cli/releases/latest) has an archive per system, with a `.sha256` file next to it. Download the one for your system, unpack it, and put `occtoo` (or `occtoo.exe`) in a folder on your `PATH`.
+
+| System | Archive |
+| --- | --- |
+| macOS, Apple silicon | `occtoo-aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `occtoo-x86_64-apple-darwin.tar.gz` |
+| Linux, x86_64 | `occtoo-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, arm64 | `occtoo-aarch64-unknown-linux-musl.tar.gz` |
+| Windows | `occtoo-x86_64-pc-windows-msvc.zip` |
+
+### Build from source
+
+With [Rust and Cargo](https://www.rust-lang.org/tools/install) installed, build the latest code from the [Occtoo/cli](https://github.com/Occtoo/cli) repository:
+
+```bash
+cargo install --git https://github.com/Occtoo/cli occtoo-cli
+```
+
+## Update
+
+Run the install command again. It replaces `occtoo` with the latest release.
 
 ## Shell completion
 
