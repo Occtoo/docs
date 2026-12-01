@@ -4,12 +4,18 @@ description: "New features, improvements, and fixes across the Occtoo platform"
 rss: true
 ---
 
-<Update label="December 2026" tags={["CLI"]} description="Occtoo CLI">
+<Update label="December 2026" tags={["CLI","MCP"]} description="Occtoo CLI and MCP code mode">
   ## Occtoo CLI
 
   Work with Occtoo from your terminal, scripts and CI with the new `occtoo` command. Sign in through the browser with `occtoo auth login`, or set an application or API key in environment variables for CI. Every command prints a table for people and JSON with `--output json`, and takes JSON input instead of prompts when it runs in a script.
 
   The CLI covers sources and properties, file imports from CSV, Excel and Avro, media uploads with properties from a spreadsheet, cards, segments, relations, lifecycles, destinations, live and past events, event destinations, applications, managed tags and languages. `occtoo demo seed` fills an organization with realistic demo data, and `occtoo demo cleanup` removes it again. The CLI is at version 0.1.0 and you install it from source with Cargo. See the [CLI documentation](/cli/overview).
+
+  ## MCP code mode
+
+  The Occtoo MCP server now gives your assistant three tools instead of dozens: `search` finds what it needs in the GraphQL schema, `execute` runs a short JavaScript function that calls the GraphQL API and returns only the answer, and `draft` prepares a data source, card definition, segment, destination, API version, or endpoint for you to review.
+
+  The code runs in an isolated sandbox with no network access, using your own permissions. Your token never enters the sandbox. The older tools still work, so existing scripts keep running. See [Occtoo MCP server](/get-started/occtoo-mcp).
 </Update>
 
 <Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]} description="Entry expiration, status page, managed tag events and live destination changes">
@@ -28,12 +34,6 @@ rss: true
   Occtoo now has a public status page at [status.occtoo.com](https://status.occtoo.com). It probes Studio, Ingest, Destinations, Media, and the MCP server from several locations every minute, shows 90 days of uptime per component, and lists active and past incidents and planned maintenance.
 
   Subscribe at the top of the page to get an email, or a signed webhook call, whenever an incident or maintenance is posted or updated. A machine-readable summary is available at `https://status.occtoo.com/status.json`.
-
-  ## MCP code mode
-
-  The Occtoo MCP server now gives your assistant three tools instead of dozens: `search` finds what it needs in the GraphQL schema, `execute` runs a short JavaScript function that calls the GraphQL API and returns only the answer, and `draft` prepares a data source, card definition, segment, destination, API version, or endpoint for you to review.
-
-  The code runs in an isolated sandbox with no network access, using your own permissions. Your token never enters the sandbox. The older tools still work, so existing scripts keep running. See [Occtoo MCP server](/get-started/occtoo-mcp).
 
   ## Managed tag events
 
