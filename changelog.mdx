@@ -33,6 +33,16 @@ rss: true
 
   Creation and update events carry current metadata or value snapshots; list events exclude values. Subscribe to list events as well as value events to handle list deletion and parent changes, which do not emit individual value events. Only future changes are emitted, with no backfill. See [Managed tag events](/api-reference/events/overview#managed-tags).
 
+  ## More of Occtoo over the public REST API
+
+  The public REST API at `https://api.occtoo.com` now covers 119 endpoints, and the [API reference](/api-reference/overview) documents all of them. Before, it documented 36.
+
+  - **Configuration (87 endpoints):** card definitions, card exports, relation definitions, lifecycles, segments, destinations with their versions and endpoints, publishing, languages, source folders, batch property changes, and source purge. Asset uploads come with their own [Assets API](/api-reference/assets/overview).
+  - **Events (16 endpoints):** create, change, verify, pause, resume, and delete event destinations, and read their deliveries.
+  - **Media (8 endpoints):** convert images on demand and manage conversion presets. See the [Media API](/api-reference/media/overview).
+  - **Data (7 endpoints):** search card entries and their related entries, and read saved lifecycle assessments.
+  - **Destinations (1 endpoint):** search the entries a destination endpoint publishes.
+
   ## Endpoints and languages on published destinations
 
   You no longer need a new version to grow a live destination. Add an endpoint or edit the language mappings on a published version and the change goes live as soon as you save. Deleting an endpoint from a published version is possible too: the confirmation shows the endpoint's calls over the last 7 days and asks you to type its name. See [Create an endpoint](/guides/studio/destinations/create-an-endpoint) and [Delete an endpoint](/guides/studio/destinations/delete-an-endpoint).

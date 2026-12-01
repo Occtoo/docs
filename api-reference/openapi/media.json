@@ -1,0 +1,1566 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "Media API",
+    "description": "Convert images on demand and manage the tenant's conversion presets. The tenant comes from the credential, never from the route or request body.\n\n## The conversion flow\n\n1. `POST /v1/image-conversions` with the original's `filename` returns an `id` and a signed `uploadUrl`.\n2. `PUT` the original to `uploadUrl` with the header `x-ms-blob-type: BlockBlob`. The bytes go straight to Azure Blob Storage and never pass through Occtoo.\n3. `POST /v1/image-conversions/<id>/convert` with the conversion `parameters`, or with a `preset` (see [Conversion presets](#conversion-presets)), queues the conversion and returns a job. The `Location` header holds its URL.\n4. `GET /v1/image-conversions/jobs/<jobId>` every 1–2 seconds until `status` is `Completed`, with a signed `result.url` to download the converted image, or `Failed`, with an `error` that says why. A queued job waits behind other conversions, so how long that takes depends on how much is queued.\n\nThe upload link is valid for 1 hour. Each read of a completed job signs a download link valid for 1 hour from that read. Originals and converted images are deleted after a day. Converting after that answers `404`, and so does reading the completed job.\n\n## Parameters\n\n| Field | Rule |\n|---|---|\n| `mode` | `Fit` scales the image to fit inside the canvas, keeping its proportions, so one side can come out shorter. `FillBackground` fits it inside the canvas minus the padding and fills the rest with `background`. `Crop` fills the canvas and crops from the centre. `Auto` crops when the image and canvas share an orientation and fits otherwise. |\n| `targetSize` | The canvas's longer side in pixels, from 1 to 8000. |\n| `aspectRatio` | The canvas as `width:height`, each side a whole number from 1 to 100, for example `1:1` or `4:3`. |\n| `paddingPercent` | Padding on each side as a percentage of `targetSize`, from 0 to 49. Required with `FillBackground` and not allowed with any other mode. The canvas minus the padding on both sides must be at least 1 px. |\n| `background` | Optional. The colour behind transparent areas and padding, as six hex digits without `#`, for example `FFFFFF`. |\n| `outputFormat` | `Jpg`, `Png` or `Webp`. |\n| `quality` | From 1 to 100. |\n\n`mode` and `outputFormat` are case-insensitive strings; numbers aren't accepted.\n\n## Conversion presets\n\nA preset stores `parameters` under an `id` so you can reuse them by name. `/v1/conversion-presets` lists, gets, creates, replaces and deletes presets. To convert with a preset, send its `id` as `preset` to the convert endpoint in place of `parameters`. The conversion uses the preset's current `parameters`.\n\n- `id`: a lower-case letter, then lower-case letters, digits, `_` or `-`, at most 64 characters. It can't be changed.\n- `displayName`: 2–50 printable ASCII characters, with no leading or trailing space.\n- `parameters`: the same fields and rules as above. An unset `paddingPercent` or `background` is returned as `null`.\n- `version`: 1 when created. Goes up by one when `parameters` change or a deleted preset is created again. Changing only `displayName` keeps it.\n\nThe list is ordered by `id` and comes back one page at a time as `items`, `after` and `totalCount`. `limit` sets the page size, from 1 to 200, default 50. Pass a page's `after` as the `after` parameter to get the next page. It's `null` on the last page. `totalCount` is `null` unless you set `includeTotalCount=true`.\n\n## Authentication and access\n\nSelect **Authorize** to reuse the existing Occtoo browser session, provide a tenant-scoped bearer token, or send an organization API key through `x-api-key`. Listing and getting presets need the `read:media` permission. Creating, replacing and deleting presets, and the conversion endpoints, need `write:media`.\n\n## Responses\n\nSuccessful responses return the resource directly. Requesting a conversion and creating a preset answer `201`, converting answers `202`, deleting a preset answers `204`, and everything else answers `200`. A conversion that fails isn't an error response: reading its job answers `200` with `status` `Failed` and an `error`.\n\n| Status | When |\n|---|---|\n| `400` | An invalid `filename`; neither or both of `preset` and `parameters`, or invalid `parameters`; an original of `maxFileSize` bytes or more; an invalid preset `id`, `displayName` or `parameters`; a list `limit` out of range, an `after` the list didn't return, or a `before` or `offset` parameter. |\n| `401` | No credential, or an invalid one. |\n| `403` | A credential without the operation's permission. |\n| `404` | An unknown `id`, another tenant's `id`, nothing uploaded yet, or an original that was already deleted; an unknown or deleted preset; an unknown job, or a completed job whose result is no longer kept. |\n| `409` | Creating a preset whose `id` is in use; deleting a preset whose conversion property a card definition binds on a source. |\n| `500` | Anything else. |\n\nErrors use ProblemDetails (RFC 9457) with the `application/problem+json` content type. A validation `400` lists each invalid field under `errors`, for example `Parameters.TargetSize`, or `Preset` when a convert sends neither or both of `preset` and `parameters`. A body that isn't valid JSON, misses a required field, or has a value of the wrong type, an unknown enum name, or an `aspectRatio` or `background` in the wrong format, answers `400` without `errors`. Retry `500` with bounded exponential backoff. A convert that answered `500` may have queued the conversion anyway, so a retry can queue a second one.\n\nMachine-readable contract: [OpenAPI](https://api.occtoo.com/openapi/media.json)",
+    "version": "1.0.0",
+    "summary": "Convert images on demand and manage conversion presets (named, reusable conversion parameters)."
+  },
+  "servers": [
+    {
+      "url": "https://api.occtoo.com",
+      "description": "Occtoo public API"
+    }
+  ],
+  "paths": {
+    "/v1/image-conversions": {
+      "post": {
+        "tags": [
+          "Image conversions"
+        ],
+        "summary": "Request an image conversion and get a link to upload the original to",
+        "description": "Starts a conversion and returns a signed link to upload the original to. Nothing is stored yet.\n\n`PUT` the original's bytes to `uploadUrl` with the header `x-ms-blob-type: BlockBlob` before `uploadExpiresAt`. The bytes go straight to Azure Blob Storage and never pass through Occtoo. The original must be smaller than `maxFileSize` bytes.\n\n`filename` is required, at most 200 characters, can't contain `/`, `\\`, `..` or control characters, and can't start or end with a space or `.`. The converted image keeps its name with the output format's extension.",
+        "operationId": "requestImageConversion",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestImageConversionRequest"
+              },
+              "examples": {
+                "example": {
+                  "summary": "Request a conversion of a TIFF",
+                  "value": {
+                    "filename": "shoe.tif"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The conversion id and a link to upload the original to.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageConversion"
+                },
+                "examples": {
+                  "example": {
+                    "summary": "A link to upload the original to",
+                    "value": {
+                      "id": "3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60",
+                      "uploadUrl": "https://occtoomedia.blob.core.windows.net/conversion-scratch/6b1f0b3c-6f2e-4a52-9a1e-7c6f0c2f9a10/3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60/original/shoe.tif?sv=2024-11-04&se=...&sig=...",
+                      "uploadExpiresAt": "2026-11-05T13:30:00+00:00",
+                      "maxFileSize": 33554432
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:media"
+        ]
+      }
+    },
+    "/v1/image-conversions/{id}/convert": {
+      "post": {
+        "tags": [
+          "Image conversions"
+        ],
+        "summary": "Queue a conversion of the uploaded original and get the job to read its result from",
+        "description": "Queues a conversion of the uploaded original with a preset or with `parameters` and returns its job. The `Location` header holds the job's URL. Read the job until `status` is `Completed` or `Failed`.\n\nSend exactly one of `preset` (the `id` of one of the tenant's presets) or `parameters`. A preset converts with its current `parameters`. Neither or both answers `400` with `errors.Preset`, and an unknown or deleted preset answers `404`.\n\nAn original that isn't an image that can be converted ends the job as `Failed`, with an `error` that says why.\n\nEvery call queues a new job and converts the original into a new output. One original can be converted any number of times with different presets or parameters. A call resent after a `500` may have queued the first conversion too.",
+        "operationId": "convertImage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The `id` returned when the conversion was requested.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvertImageRequest"
+              },
+              "examples": {
+                "parameters": {
+                  "summary": "A 1200 px square JPEG on a white background",
+                  "value": {
+                    "parameters": {
+                      "mode": "FillBackground",
+                      "targetSize": 1200,
+                      "aspectRatio": "1:1",
+                      "paddingPercent": 5,
+                      "background": "FFFFFF",
+                      "outputFormat": "Jpg",
+                      "quality": 85
+                    }
+                  }
+                },
+                "preset": {
+                  "summary": "With the preset thumb",
+                  "value": {
+                    "preset": "thumb"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "The queued conversion's job. The `Location` header holds its URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageConversionJob"
+                },
+                "examples": {
+                  "example": {
+                    "summary": "A queued conversion",
+                    "value": {
+                      "id": "0193a5c4-7e1f-7b2a-9c3d-4e5f60718293",
+                      "status": "Queued",
+                      "position": 12,
+                      "queuedAt": "2026-11-29T10:14:03.512417+00:00",
+                      "result": null,
+                      "error": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither or both of `preset` and `parameters`, invalid `parameters`, or an original of `maxFileSize` bytes or more.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id, no original uploaded for it, or an unknown or deleted preset.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:media"
+        ]
+      }
+    },
+    "/v1/image-conversions/jobs/{jobId}": {
+      "get": {
+        "tags": [
+          "Image conversions"
+        ],
+        "summary": "Get a conversion job, with a link to download the result once it's completed",
+        "description": "Returns a conversion job. Read it every 1–2 seconds until `status` is `Completed` or `Failed`. A queued job waits its turn behind other conversions, so the time until `Completed` depends on how much is queued. While the job is queued, `position` says about how many jobs are ahead of it.\n\n- `Queued`: waiting to be converted. A failed attempt that will be retried returns the job to `Queued`.\n- `Running`: being converted.\n- `Completed`: `result` holds a signed `url` to download the converted image. Each read signs a fresh link, valid for 1 hour.\n- `Failed`: `error` says why.\n\nA job can be read for at least a day after it finishes. Once the converted image is deleted, reading a completed job answers `404`.",
+        "operationId": "getImageConversionJob",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "description": "The job's `id`, returned by the convert endpoint.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "0193a5c4-7e1f-7b2a-9c3d-4e5f60718293"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageConversionJob"
+                },
+                "examples": {
+                  "queued": {
+                    "summary": "A queued conversion",
+                    "value": {
+                      "id": "0193a5c4-7e1f-7b2a-9c3d-4e5f60718293",
+                      "status": "Queued",
+                      "position": 12,
+                      "queuedAt": "2026-11-29T10:14:03.512417+00:00",
+                      "result": null,
+                      "error": null
+                    }
+                  },
+                  "completed": {
+                    "summary": "A completed conversion with a link to download the result",
+                    "value": {
+                      "id": "0193a5c4-7e1f-7b2a-9c3d-4e5f60718293",
+                      "status": "Completed",
+                      "position": null,
+                      "queuedAt": "2026-11-29T10:14:03.512417+00:00",
+                      "result": {
+                        "url": "https://occtoomedia.blob.core.windows.net/conversion-scratch/6b1f0b3c-6f2e-4a52-9a1e-7c6f0c2f9a10/3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60/9c2a7d18-4f6b-4f0b-9a2a-2f2e6c7d8e90/shoe.jpg?sv=2024-11-04&se=...&sig=...",
+                        "expiresAt": "2026-11-05T13:31:00+00:00",
+                        "filename": "shoe.jpg",
+                        "contentType": "image/jpeg",
+                        "size": 184320
+                      },
+                      "error": null
+                    }
+                  },
+                  "failed": {
+                    "summary": "A failed conversion",
+                    "value": {
+                      "id": "0193a5c4-7e1f-7b2a-9c3d-4e5f60718293",
+                      "status": "Failed",
+                      "position": null,
+                      "queuedAt": "2026-11-29T10:14:03.512417+00:00",
+                      "result": null,
+                      "error": "The uploaded file can't be converted."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown `jobId`, or a completed job whose result is no longer kept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:media"
+        ]
+      }
+    },
+    "/v1/conversion-presets": {
+      "get": {
+        "tags": [
+          "Conversion presets"
+        ],
+        "summary": "List conversion presets",
+        "description": "Lists the tenant's presets, ordered by `id`, one page at a time.\n\nThe response's `after` is `null` on the last page. Otherwise pass it as the `after` parameter to get the next page.",
+        "operationId": "listConversionPresets",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "description": "The `after` cursor from the previous page. Leave it out for the first page.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "eyJJZCI6InRodW1iIn0="
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many presets a page holds, from 1 to 200. Defaults to 50.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "example": 50
+          },
+          {
+            "name": "includeTotalCount",
+            "in": "query",
+            "description": "Set to `true` to get `totalCount`, the number of the tenant's presets. Defaults to `false`, which leaves `totalCount` null.",
+            "schema": {
+              "type": "boolean"
+            },
+            "example": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of presets, ordered by `id`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForwardPageOfConversionPresetResponse"
+                },
+                "examples": {
+                  "example": {
+                    "summary": "A page with more presets after it",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "thumb",
+                          "displayName": "Thumbnail",
+                          "version": 1,
+                          "parameters": {
+                            "mode": "Fit",
+                            "targetSize": 400,
+                            "aspectRatio": "1:1",
+                            "paddingPercent": null,
+                            "background": null,
+                            "outputFormat": "Webp",
+                            "quality": 80
+                          },
+                          "createdAt": "2026-11-13T10:00:00+00:00",
+                          "updatedAt": "2026-11-13T10:00:00+00:00"
+                        }
+                      ],
+                      "after": "eyJJZCI6InRodW1iIn0=",
+                      "totalCount": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`limit` out of range, an `after` this endpoint didn't return, or a `before` or `offset` parameter.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "read:media"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Conversion presets"
+        ],
+        "summary": "Create a conversion preset",
+        "description": "Creates a preset at `version` 1. `parameters` follow the same rules as the convert endpoint's.\n\nAn `id` that's in use answers `409`. Reusing the `id` of a deleted preset creates it again, with `version` one higher than before.",
+        "operationId": "createConversionPreset",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConversionPresetRequest"
+              },
+              "examples": {
+                "example": {
+                  "summary": "A 400 px square WebP thumbnail",
+                  "value": {
+                    "id": "thumb",
+                    "displayName": "Thumbnail",
+                    "parameters": {
+                      "mode": "Fit",
+                      "targetSize": 400,
+                      "aspectRatio": "1:1",
+                      "outputFormat": "Webp",
+                      "quality": 80
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The created preset. The `Location` header holds its URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversionPresetResponse"
+                },
+                "examples": {
+                  "example": {
+                    "summary": "The created preset",
+                    "value": {
+                      "id": "thumb",
+                      "displayName": "Thumbnail",
+                      "version": 1,
+                      "parameters": {
+                        "mode": "Fit",
+                        "targetSize": 400,
+                        "aspectRatio": "1:1",
+                        "paddingPercent": null,
+                        "background": null,
+                        "outputFormat": "Webp",
+                        "quality": 80
+                      },
+                      "createdAt": "2026-11-13T10:00:00+00:00",
+                      "updatedAt": "2026-11-13T10:00:00+00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An invalid `id`, `displayName` or `parameters`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A preset with this `id` already exists.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:media"
+        ]
+      }
+    },
+    "/v1/conversion-presets/{id}": {
+      "get": {
+        "tags": [
+          "Conversion presets"
+        ],
+        "summary": "Get a conversion preset",
+        "description": "Returns one preset. A deleted preset answers `404`.",
+        "operationId": "getConversionPreset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The preset's `id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "thumb"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The preset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversionPresetResponse"
+                },
+                "examples": {
+                  "example": {
+                    "summary": "A thumbnail preset at version 2",
+                    "value": {
+                      "id": "thumb",
+                      "displayName": "Thumbnail",
+                      "version": 2,
+                      "parameters": {
+                        "mode": "Fit",
+                        "targetSize": 600,
+                        "aspectRatio": "1:1",
+                        "paddingPercent": null,
+                        "background": null,
+                        "outputFormat": "Webp",
+                        "quality": 80
+                      },
+                      "createdAt": "2026-11-13T10:00:00+00:00",
+                      "updatedAt": "2026-11-13T11:00:00+00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id, or a deleted preset.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "read:media"
+        ]
+      },
+      "put": {
+        "tags": [
+          "Conversion presets"
+        ],
+        "summary": "Replace a conversion preset",
+        "description": "Replaces the preset's `displayName` and `parameters`. Send both, even when only one changes.\n\nA change to `parameters` raises `version` by one. A `displayName`-only change keeps it.",
+        "operationId": "updateConversionPreset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The preset's `id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "thumb"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConversionPresetRequest"
+              },
+              "examples": {
+                "example": {
+                  "summary": "Make the thumbnail 600 px",
+                  "value": {
+                    "displayName": "Thumbnail",
+                    "parameters": {
+                      "mode": "Fit",
+                      "targetSize": 600,
+                      "aspectRatio": "1:1",
+                      "outputFormat": "Webp",
+                      "quality": 80
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated preset.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversionPresetResponse"
+                },
+                "examples": {
+                  "example": {
+                    "summary": "The preset at its next version",
+                    "value": {
+                      "id": "thumb",
+                      "displayName": "Thumbnail",
+                      "version": 2,
+                      "parameters": {
+                        "mode": "Fit",
+                        "targetSize": 600,
+                        "aspectRatio": "1:1",
+                        "paddingPercent": null,
+                        "background": null,
+                        "outputFormat": "Webp",
+                        "quality": 80
+                      },
+                      "createdAt": "2026-11-13T10:00:00+00:00",
+                      "updatedAt": "2026-11-13T11:00:00+00:00"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An invalid `id`, `displayName` or `parameters`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id, or a deleted preset.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:media"
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Conversion presets"
+        ],
+        "summary": "Delete a conversion preset",
+        "description": "Deletes the preset and removes its conversion property from every source. Answers `204` also when the preset doesn't exist.\n\nWhile a card definition binds the preset's conversion property on a source, the delete answers `409` and the preset stays.",
+        "operationId": "deleteConversionPreset",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The preset's `id`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "thumb"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The preset is deleted, or didn't exist."
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A card definition binds the preset's conversion property on a source.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:media"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AspectRatio": {
+        "type": "string",
+        "description": "The canvas as `width:height`, each side a whole number from 1 to 100, for example `1:1`."
+      },
+      "Background": {
+        "type": "string",
+        "description": "Six hex digits without `#`, for example `FFFFFF`."
+      },
+      "ConversionJobStatus": {
+        "enum": [
+          "Queued",
+          "Running",
+          "Completed",
+          "Failed"
+        ],
+        "description": "Where a conversion job is in its life."
+      },
+      "ConversionMode": {
+        "enum": [
+          "Fit",
+          "FillBackground",
+          "Crop",
+          "Auto"
+        ],
+        "description": "How a conversion places the original on the canvas. Every mode scales a smaller original up."
+      },
+      "ConversionOutputFormat": {
+        "enum": [
+          "Jpg",
+          "Png",
+          "Webp"
+        ],
+        "description": "The file format the converted image is written in."
+      },
+      "ConversionParameters": {
+        "required": [
+          "mode",
+          "targetSize",
+          "aspectRatio",
+          "paddingPercent",
+          "background",
+          "outputFormat",
+          "quality"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "How the original is placed on the canvas.",
+            "$ref": "#/components/schemas/ConversionMode"
+          },
+          "targetSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The canvas's longer side in pixels, from 1 to 8000.",
+            "format": "int32"
+          },
+          "aspectRatio": {
+            "description": "The canvas's shape as `width:height`, each side a whole number from 1 to 100 (e.g. `4:3`).",
+            "$ref": "#/components/schemas/AspectRatio"
+          },
+          "paddingPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Padding on each side as a percentage of `targetSize`, from 0 to 49. Set only with the mode that fills the background, null with the others.",
+            "format": "int32"
+          },
+          "background": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The colour behind transparent areas and padding, as six upper-case hex digits without `#` (e.g. `FFFFFF`). Null when none is set.",
+                "$ref": "#/components/schemas/Background"
+              }
+            ]
+          },
+          "outputFormat": {
+            "description": "The file format of the converted image.",
+            "$ref": "#/components/schemas/ConversionOutputFormat"
+          },
+          "quality": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The output quality, from 1 to 100.",
+            "format": "int32"
+          }
+        },
+        "description": "How an image is converted: the canvas, how the original is placed on it, and the output file's format and quality."
+      },
+      "ConversionParametersRequest": {
+        "required": [
+          "mode",
+          "targetSize",
+          "aspectRatio",
+          "outputFormat",
+          "quality"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "How the image is placed on the canvas.",
+            "$ref": "#/components/schemas/ConversionMode"
+          },
+          "targetSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The canvas's longer side in pixels, from 1 to 8000.",
+            "format": "int32"
+          },
+          "aspectRatio": {
+            "description": "The canvas as `width:height`, each side a whole number from 1 to 100.",
+            "$ref": "#/components/schemas/AspectRatio"
+          },
+          "paddingPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Padding on each side as a percentage of `TargetSize`, from 0 to 49. Required with `FillBackground` and not allowed with any other mode.",
+            "format": "int32"
+          },
+          "background": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The colour behind transparent areas and padding, as six hex digits without `#`.",
+                "$ref": "#/components/schemas/Background"
+              }
+            ]
+          },
+          "outputFormat": {
+            "description": "The file format of the converted image.",
+            "$ref": "#/components/schemas/ConversionOutputFormat"
+          },
+          "quality": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The output quality, from 1 to 100.",
+            "format": "int32"
+          }
+        },
+        "description": "Conversion parameters. A missing `required` member, or a malformed AspectRatio ConversionParametersRequest.AspectRatio or\nBackground? ConversionParametersRequest.Background, fails the body read with a plain `400`. The rules are checked by\nConversionParametersValidator."
+      },
+      "ConversionPresetResponse": {
+        "required": [
+          "id",
+          "displayName",
+          "version",
+          "parameters",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The preset's id."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The preset's name."
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Starts at 1. Goes up by one when `parameters` change or a deleted preset is created again.",
+            "format": "int32"
+          },
+          "parameters": {
+            "description": "The conversion parameters the preset applies. An unset `paddingPercent` or `background` is `null`.",
+            "$ref": "#/components/schemas/ConversionParameters"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the preset was created.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the preset was last changed.",
+            "format": "date-time"
+          }
+        },
+        "description": "A named set of conversion parameters stored for a tenant."
+      },
+      "ConvertedImage": {
+        "required": [
+          "url",
+          "expiresAt",
+          "filename",
+          "contentType",
+          "size"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The link to download the converted image."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the download link expires.",
+            "format": "date-time"
+          },
+          "filename": {
+            "type": "string",
+            "description": "The original's name with the output format's extension."
+          },
+          "contentType": {
+            "type": "string",
+            "description": "The converted image's media type."
+          },
+          "size": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The converted image's size in bytes.",
+            "format": "int64"
+          }
+        },
+        "description": "The result of a completed conversion job."
+      },
+      "ConvertImageRequest": {
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The id of one of the tenant's presets. The conversion uses the preset's current parameters."
+          },
+          "parameters": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Conversion parameters for this conversion only.",
+                "$ref": "#/components/schemas/ConversionParametersRequest"
+              }
+            ]
+          }
+        },
+        "description": "How to convert the original: with a preset or with parameters. Set exactly one."
+      },
+      "CreateConversionPresetRequest": {
+        "required": [
+          "id",
+          "displayName",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The preset's id: a lower-case letter, then lower-case letters, digits, `_` or `-`, at most 64 characters. It can't be changed."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The preset's name: 2–50 printable ASCII characters, with no leading or trailing space."
+          },
+          "parameters": {
+            "description": "The conversion parameters the preset applies. Same fields and rules as the convert endpoint's `parameters`.",
+            "$ref": "#/components/schemas/ConversionParametersRequest"
+          }
+        }
+      },
+      "ForwardPageOfConversionPresetResponse": {
+        "required": [
+          "items",
+          "after",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversionPresetResponse"
+            }
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ImageConversion": {
+        "required": [
+          "id",
+          "uploadUrl",
+          "uploadExpiresAt",
+          "maxFileSize"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The conversion's id, passed to `convertImage`.",
+            "format": "uuid"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "description": "The link to upload the original to with a PUT carrying the header `x-ms-blob-type: BlockBlob`."
+          },
+          "uploadExpiresAt": {
+            "type": "string",
+            "description": "When the upload link expires.",
+            "format": "date-time"
+          },
+          "maxFileSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The original must be smaller than this many bytes.",
+            "format": "int64"
+          }
+        },
+        "description": "An on-demand image conversion that is waiting for its original."
+      },
+      "ImageConversionJob": {
+        "required": [
+          "id",
+          "status",
+          "position",
+          "queuedAt",
+          "result",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The job's id.",
+            "format": "uuid"
+          },
+          "status": {
+            "description": "The job's current status.",
+            "$ref": "#/components/schemas/ConversionJobStatus"
+          },
+          "position": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "About how many queued jobs are ahead of this one. 0 means it's next, and 1000 means 1000 or more. It's an estimate: null when the job isn't queued, and sometimes null while it is.",
+            "format": "int32"
+          },
+          "queuedAt": {
+            "type": "string",
+            "description": "When the job joined the queue. If an attempt failed and will be retried, it's when the job rejoins the queue, about a minute after the failure.",
+            "format": "date-time"
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The converted image, once the job is completed.",
+                "$ref": "#/components/schemas/ConvertedImage"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the conversion failed, once the job has failed."
+          }
+        },
+        "description": "A queued conversion of an uploaded original."
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RequestImageConversionRequest": {
+        "required": [
+          "filename"
+        ],
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "The original's name, with its extension. Required, at most 200 characters; can't contain `/`, `\\`, `..` or control characters, and can't start or end with a space or `.`."
+          }
+        }
+      },
+      "UpdateConversionPresetRequest": {
+        "required": [
+          "displayName",
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "The preset's name: 2–50 printable ASCII characters, with no leading or trailing space."
+          },
+          "parameters": {
+            "description": "The conversion parameters the preset applies. Same fields and rules as the convert endpoint's `parameters`.",
+            "$ref": "#/components/schemas/ConversionParametersRequest"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "kindeOAuth": {
+        "type": "oauth2",
+        "description": "Sign in with the existing Occtoo Studio identity and selected organization.",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://auth.occtoo.com/oauth2/auth?audience=https%3A%2F%2Fapi-weu.occtoo.com",
+            "tokenUrl": "https://auth.occtoo.com/oauth2/token",
+            "scopes": {
+              "openid": "Authenticate the user with OpenID Connect.",
+              "profile": "Read the user's basic profile.",
+              "email": "Read the user's email address.",
+              "offline": "Refresh the access token without another interactive sign-in."
+            },
+            "x-usePkce": "SHA-256",
+            "x-scalar-redirect-uri": "https://api.occtoo.com/docs/"
+          }
+        }
+      },
+      "bearerAuth": {
+        "type": "http",
+        "description": "Tenant-scoped Occtoo access token, including Kinde machine-to-machine application tokens.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "description": "Occtoo organization API key.",
+        "name": "x-api-key",
+        "in": "header"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Conversion presets"
+    },
+    {
+      "name": "Image conversions"
+    }
+  ]
+}

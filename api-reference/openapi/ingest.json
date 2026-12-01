@@ -684,6 +684,391 @@
           "href": "/api-reference/ingest/read-source-entry"
         }
       }
+    },
+    "/v1/card-definitions/{cardId}/entries/search": {
+      "post": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Search indexed card entries with selection-time lifecycle readiness",
+        "description": "limit: 1–100, default 25. At most 100 properties, 10 sorts, 16 total lifecycles and 10 facets.\nOmitted properties return metadata only. Counts, facets and segments are explicit: includeSegments\nadds the segments each entry is a member of, otherwise segments is null. Readiness reflects selection;\nhydrated properties may be newer. Activation invalidates cursors. Request limit 1 MiB, response limit\n8 MiB; exceeding a response budget returns an error.",
+        "operationId": "SearchCardEntries",
+        "parameters": [
+          {
+            "name": "cardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchCardEntriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardEntriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "read:cards"
+        ],
+        "x-permission-match": "all"
+      }
+    },
+    "/v1/card-definitions/{cardId}/entries/{entryId}/relations/{relationId}/search": {
+      "post": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Search the entries related to one card entry",
+        "description": "Returns the entries on the other side of the relation, in the card search response shape. where, sort,\nproperties, language, limit (1–100, default 25), after, includeEntries, includeTotalCount and\nincludeSegments apply to the related card definition. Sort by @position alone to follow the relation's\nown order. lifecycleIds and facets are not supported and return 400; lifecycles is always empty.\nAn unknown card definition, entry or relation returns 404. Request limit 1 MiB, response limit 8 MiB.",
+        "operationId": "SearchRelatedCardEntries",
+        "parameters": [
+          {
+            "name": "cardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "relationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchCardEntriesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardEntriesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported Media Type",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "read:cards"
+        ],
+        "x-permission-match": "all"
+      }
+    },
+    "/v1/card-definitions/{cardId}/entries/{entryId}/lifecycles/{lifecycleId}": {
+      "get": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Read a saved lifecycle assessment and its immutable definition",
+        "description": "Returns the last successful saved assessment, including skipped-rule reasons and bounded evidence.\nIt can precede the active revision during initialization. Null assessment and definition mean no\nsaved result. Does not evaluate rules.",
+        "operationId": "GetEntryLifecycle",
+        "parameters": [
+          {
+            "name": "cardId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lifecycleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedLifecycleResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "import-datasource",
+          "write:sources"
+        ],
+        "x-permission-match": "any"
+      }
     }
   },
   "components": {
@@ -1531,7 +1916,1823 @@
             "format": "date-time"
           }
         }
-      }
+      },
+      "SavedLifecycleResponse": {
+        "required": [
+          "lifecycleId",
+          "activeRevision",
+          "assessment",
+          "definition"
+        ],
+        "type": "object",
+        "properties": {
+          "lifecycleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activeRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "assessment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SavedAssessmentResponse"
+              }
+            ]
+          },
+          "definition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LifecycleDefinition"
+              }
+            ]
+          }
+        }
+      },
+      "LifecycleDefinition": {
+        "required": [
+          "name",
+          "steps",
+          "briefing",
+          "applicability"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The lifecycle's display name."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleStep"
+            },
+            "description": "Steps in completion order. Earlier steps gate later ones."
+          },
+          "briefing": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Guidance for people completing this lifecycle."
+          },
+          "applicability": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Only matching entries are assessed. Null means every entry of the card definition.",
+                "$ref": "#/components/schemas/SearchPredicate"
+              }
+            ]
+          }
+        },
+        "description": "Holds the conditions and ordered steps of a lifecycle."
+      },
+      "SearchPredicate": {
+        "type": "object",
+        "properties": {
+          "and": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SearchPredicate"
+            },
+            "description": "Every child condition must match."
+          },
+          "or": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SearchPredicate"
+            },
+            "description": "At least one child condition must match."
+          },
+          "not": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The child condition must not match.",
+                "$ref": "#/components/schemas/SearchPredicate"
+              }
+            ]
+          },
+          "text": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A condition on text, including substring, RE2 regex and length checks.",
+                "$ref": "#/components/schemas/TextPredicate"
+              }
+            ]
+          },
+          "integer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A condition on an integer property.",
+                "$ref": "#/components/schemas/IntegerPredicate"
+              }
+            ]
+          },
+          "decimal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A condition on a decimal property.",
+                "$ref": "#/components/schemas/DecimalPredicate"
+              }
+            ]
+          },
+          "timestamp": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A condition on a timestamp property.",
+                "$ref": "#/components/schemas/TimestampPredicate"
+              }
+            ]
+          },
+          "boolean": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A condition on a boolean property.",
+                "$ref": "#/components/schemas/BooleanPredicate"
+              }
+            ]
+          },
+          "list": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A condition on list elements or length.",
+                "$ref": "#/components/schemas/ListPredicate"
+              }
+            ]
+          },
+          "hasValue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "True when a value exists. Empty text, whitespace and empty lists count as values.",
+                "$ref": "#/components/schemas/PropertyReference"
+              }
+            ]
+          },
+          "segment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Membership in a segment.",
+                "$ref": "#/components/schemas/SegmentPredicate"
+              }
+            ]
+          },
+          "relation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Tests distinct live related entries. All nested conditions apply to the same child.",
+                "$ref": "#/components/schemas/RelationPredicate"
+              }
+            ]
+          },
+          "lifecycle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Saved readiness of the entry under an active lifecycle.",
+                "$ref": "#/components/schemas/LifecyclePredicate"
+              }
+            ]
+          }
+        },
+        "description": "Holds a typed condition on an entry. Set exactly one branch; `and` and `or` need at least one child."
+      },
+      "LifecyclePredicate": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the lifecycle (a UUID).",
+            "format": "uuid"
+          },
+          "state": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Readiness of the whole lifecycle for the entry.",
+                "$ref": "#/components/schemas/LifecycleReadinessState"
+              }
+            ]
+          },
+          "step": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Condition on one step.",
+                "$ref": "#/components/schemas/LifecycleStepPredicate"
+              }
+            ]
+          },
+          "firstIncompleteStepId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Id of the first step that's incomplete for the entry.",
+            "format": "uuid"
+          }
+        },
+        "description": "Matches entries by their saved readiness under an active lifecycle. Set exactly one of `state`, `step` or `firstIncompleteStepId`. Entries without a saved assessment stay unknown, even under `not`."
+      },
+      "LifecycleStepPredicate": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the step in the active revision (a UUID).",
+            "format": "uuid"
+          },
+          "requirements": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Whether the step's own blocking rules pass, whatever earlier steps say.",
+                "$ref": "#/components/schemas/LifecycleRequirementsFilter"
+              }
+            ]
+          },
+          "completion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Whether the step and every earlier step are complete.",
+                "$ref": "#/components/schemas/LifecycleCompletionFilter"
+              }
+            ]
+          }
+        },
+        "description": "Matches one step of a lifecycle. Set exactly one of `requirements` or `completion`."
+      },
+      "LifecycleCompletionFilter": {
+        "enum": [
+          "Complete",
+          "Incomplete",
+          null
+        ]
+      },
+      "LifecycleRequirementsFilter": {
+        "enum": [
+          "Satisfied",
+          "Failed",
+          null
+        ]
+      },
+      "LifecycleReadinessState": {
+        "enum": [
+          "Complete",
+          "Incomplete",
+          "NotApplicable"
+        ],
+        "type": "string",
+        "description": "Saved readiness of an assessed entry. Missing assessments have no state."
+      },
+      "RelationPredicate": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Id of the relation. The current card determines its direction.",
+            "$ref": "#/components/schemas/RelationId"
+          },
+          "where": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The condition each counted child must satisfy. Null includes all live children.",
+                "$ref": "#/components/schemas/SearchPredicate"
+              }
+            ]
+          },
+          "count": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bounds on distinct matching children. Null requires at least one match.",
+                "$ref": "#/components/schemas/CountBounds"
+              }
+            ]
+          }
+        },
+        "description": "Tests live related entries."
+      },
+      "CountBounds": {
+        "type": "object",
+        "properties": {
+          "eq": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Exactly this many.",
+            "format": "int64"
+          },
+          "gt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Greater than this value.",
+            "format": "int64"
+          },
+          "gte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Greater than or equal to this value.",
+            "format": "int64"
+          },
+          "lt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Less than this value.",
+            "format": "int64"
+          },
+          "lte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Less than or equal to this value.",
+            "format": "int64"
+          }
+        },
+        "description": "Sets an exact count or a range of nonnegative counts."
+      },
+      "RelationId": {
+        "type": "string",
+        "description": "Identifies a relation definition by its raw id."
+      },
+      "SegmentPredicate": {
+        "required": [
+          "definitionId",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "definitionId": {
+            "description": "Raw id of the segment definition (e.g. `campaigns`).",
+            "$ref": "#/components/schemas/SegmentDefinitionId"
+          },
+          "id": {
+            "description": "Raw id of the segment within that segment definition.",
+            "$ref": "#/components/schemas/SegmentId"
+          }
+        },
+        "description": "Describes membership in a segment."
+      },
+      "SegmentId": {
+        "type": "string",
+        "description": "Identifies a segment by its raw id within its segment definition."
+      },
+      "SegmentDefinitionId": {
+        "type": "string",
+        "description": "Identifies a segment definition by its raw id (e.g. `campaigns`)."
+      },
+      "PropertyReference": {
+        "required": [
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "description": "Id of the card property.",
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "languages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "Every listed language must match. There is no language fallback."
+          }
+        },
+        "description": "Tests that a card property has a value."
+      },
+      "PropertyId": {
+        "type": "string",
+        "description": "Identifies a card property (e.g. `title`)."
+      },
+      "ListPredicate": {
+        "required": [
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "description": "Id of the card property.",
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "contains": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "An exact list element to match."
+          },
+          "pattern": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A wildcard pattern applied to each element."
+          },
+          "ignoreCase": {
+            "type": "boolean",
+            "description": "Whether element matching ignores case.",
+            "default": false
+          },
+          "languages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "Every listed language must match. There is no language fallback."
+          },
+          "length": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bounds on list length, including duplicate and empty elements.",
+                "$ref": "#/components/schemas/CountBounds"
+              }
+            ]
+          },
+          "only": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Every list element must be one of these values. An empty or missing list doesn't match."
+          }
+        },
+        "description": "Tests a list card property."
+      },
+      "BooleanPredicate": {
+        "required": [
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "description": "Id of the card property.",
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "eq": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Equal to this value."
+          },
+          "neq": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Different from this value."
+          },
+          "in": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "boolean"
+            },
+            "description": "Equal to any listed value."
+          }
+        },
+        "description": "Tests a boolean card property."
+      },
+      "TimestampPredicate": {
+        "required": [
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "description": "Id of the card property.",
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "eq": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Equal to this value.",
+            "format": "date-time"
+          },
+          "neq": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Different from this value.",
+            "format": "date-time"
+          },
+          "in": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Equal to any listed value."
+          },
+          "lt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Less than this value.",
+            "format": "date-time"
+          },
+          "lte": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Less than or equal to this value.",
+            "format": "date-time"
+          },
+          "gt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Greater than this value.",
+            "format": "date-time"
+          },
+          "gte": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Greater than or equal to this value.",
+            "format": "date-time"
+          }
+        },
+        "description": "Tests a timestamp card property."
+      },
+      "DecimalPredicate": {
+        "required": [
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "description": "Id of the card property.",
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "eq": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Equal to this value.",
+            "format": "double"
+          },
+          "neq": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Different from this value.",
+            "format": "double"
+          },
+          "in": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+              "type": [
+                "number",
+                "string"
+              ],
+              "format": "double"
+            },
+            "description": "Equal to any listed value."
+          },
+          "lt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Less than this value.",
+            "format": "double"
+          },
+          "lte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Less than or equal to this value.",
+            "format": "double"
+          },
+          "gt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Greater than this value.",
+            "format": "double"
+          },
+          "gte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Greater than or equal to this value.",
+            "format": "double"
+          }
+        },
+        "description": "Tests a decimal card property."
+      },
+      "IntegerPredicate": {
+        "required": [
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "description": "Id of the card property.",
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "eq": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Equal to this value.",
+            "format": "int64"
+          },
+          "neq": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Different from this value.",
+            "format": "int64"
+          },
+          "in": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            },
+            "description": "Equal to any listed value."
+          },
+          "lt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Less than this value.",
+            "format": "int64"
+          },
+          "lte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Less than or equal to this value.",
+            "format": "int64"
+          },
+          "gt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Greater than this value.",
+            "format": "int64"
+          },
+          "gte": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Greater than or equal to this value.",
+            "format": "int64"
+          }
+        },
+        "description": "Tests an integer card property."
+      },
+      "TextPredicate": {
+        "required": [
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "description": "Id of the card property.",
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "eq": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Equal to this value."
+          },
+          "neq": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Different from this value."
+          },
+          "in": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Equal to any listed value."
+          },
+          "contains": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A literal substring."
+          },
+          "pattern": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A whole-value wildcard pattern using * and ?."
+          },
+          "ignoreCase": {
+            "type": "boolean",
+            "description": "Whether matching ignores case.",
+            "default": false
+          },
+          "languages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "description": "Every listed language must match. There is no language fallback."
+          },
+          "regex": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A substring pattern using the supported RE2 subset, validated locally."
+          },
+          "length": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bounds on the number of Unicode code points.",
+                "$ref": "#/components/schemas/CountBounds"
+              }
+            ]
+          }
+        },
+        "description": "Tests a text card property."
+      },
+      "LifecycleStep": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "rules",
+          "briefing"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Server-generated id of the step (a UUID), kept when the step moves.",
+            "$ref": "#/components/schemas/LifecycleComponentId"
+          },
+          "slug": {
+            "description": "Your id for the step, unique among this lifecycle's steps.",
+            "$ref": "#/components/schemas/LifecycleSlug"
+          },
+          "name": {
+            "type": "string",
+            "description": "The step's display name."
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleRule"
+            },
+            "description": "The step's rules. Only failed applicable error rules block completion."
+          },
+          "briefing": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Guidance for completing this step."
+          }
+        },
+        "description": "Groups rules at one position in a lifecycle."
+      },
+      "LifecycleRule": {
+        "required": [
+          "id",
+          "slug",
+          "severity",
+          "message",
+          "assertion",
+          "precondition"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Server-generated id of the rule (a UUID), kept when the rule moves between steps.",
+            "$ref": "#/components/schemas/LifecycleComponentId"
+          },
+          "slug": {
+            "description": "Your id for the rule, unique among all rules in this lifecycle.",
+            "$ref": "#/components/schemas/LifecycleSlug"
+          },
+          "severity": {
+            "description": "`Error` blocks completion; `Warning` and `Advisory` don't.",
+            "$ref": "#/components/schemas/LifecycleRuleSeverity"
+          },
+          "message": {
+            "type": "string",
+            "description": "Guidance shown with this rule's outcome."
+          },
+          "assertion": {
+            "description": "The condition an applicable entry must satisfy.",
+            "$ref": "#/components/schemas/SearchPredicate"
+          },
+          "precondition": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A false precondition skips this rule. Null means the rule always applies.",
+                "$ref": "#/components/schemas/SearchPredicate"
+              }
+            ]
+          }
+        },
+        "description": "Holds a condition and the guidance shown when it fails."
+      },
+      "LifecycleRuleSeverity": {
+        "enum": [
+          "Error",
+          "Warning",
+          "Advisory"
+        ],
+        "type": "string",
+        "description": "Sets whether a failed rule blocks its step."
+      },
+      "LifecycleSlug": {
+        "type": "string",
+        "description": "Identifies a lifecycle step or rule with an id you choose: up to 128 ASCII letters, digits, `-` or `_`, starting with a letter."
+      },
+      "LifecycleComponentId": {
+        "type": "string",
+        "description": "Identifies a lifecycle step or rule with a server-generated id (a UUID).",
+        "format": "uuid"
+      },
+      "SavedAssessmentResponse": {
+        "required": [
+          "revision",
+          "evaluatedAt",
+          "state",
+          "firstIncompleteStepId",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LifecycleReadinessState"
+          },
+          "firstIncompleteStepId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleStepRead"
+            }
+          }
+        }
+      },
+      "LifecycleStepRead": {
+        "required": [
+          "stepId",
+          "slug",
+          "requirementsSatisfied",
+          "complete",
+          "locked",
+          "completionReason",
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "requirementsSatisfied": {
+            "type": "boolean"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "completionReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LifecycleCompletionReason"
+              }
+            ]
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleRuleRead"
+            }
+          }
+        },
+        "description": "Local requirements and cumulative completion for an assessed step."
+      },
+      "LifecycleRuleRead": {
+        "required": [
+          "ruleId",
+          "slug",
+          "severity",
+          "message",
+          "outcome",
+          "skippedReason"
+        ],
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/LifecycleRuleSeverity"
+          },
+          "message": {
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/LifecycleRuleOutcome"
+          },
+          "skippedReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LifecycleRuleSkippedReason"
+              }
+            ]
+          },
+          "evidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Bounded saved evidence for a failed rule; null for old results or when not collected.",
+                "$ref": "#/components/schemas/LifecycleRuleEvidence"
+              }
+            ]
+          }
+        },
+        "description": "The authored rule and its saved outcome, from the assessed revision."
+      },
+      "LifecycleRuleEvidence": {
+        "required": [
+          "predicates",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "predicates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecyclePredicateEvidence"
+            },
+            "description": "Bounded predicate observations from the evaluated inputs."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "Whether observation or byte limits omitted evidence."
+          }
+        },
+        "description": "Bounded observations explaining a failed rule under its evaluated inputs."
+      },
+      "LifecyclePredicateEvidence": {
+        "required": [
+          "predicatePath",
+          "relationPath",
+          "cardDefinitionId",
+          "language",
+          "evaluatedCount",
+          "matchedCount",
+          "samples",
+          "samplesTruncated"
+        ],
+        "type": "object",
+        "properties": {
+          "predicatePath": {
+            "type": "string",
+            "description": "JSON pointer into the assessed rule, beginning with /assertion."
+          },
+          "relationPath": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Raw ids of the relations followed from the root card, in order."
+          },
+          "cardDefinitionId": {
+            "type": "string",
+            "description": "Raw id of the card definition whose distinct live entries were counted."
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The explicit translation tested; null for a nonlocalized observation."
+          },
+          "evaluatedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Exact number of distinct live entries in this predicate's context.",
+            "format": "int64"
+          },
+          "matchedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Exact number of those entries for which the predicate was true.",
+            "format": "int64"
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleEvidenceSample"
+            },
+            "description": "Bounded examples, with nonmatches first and then in entry id order."
+          },
+          "samplesTruncated": {
+            "type": "boolean",
+            "description": "Whether more entries were evaluated than are shown in samples."
+          }
+        },
+        "description": "Exact counts for distinct live entries at one predicate location and language."
+      },
+      "LifecycleEvidenceSample": {
+        "required": [
+          "entryId",
+          "matched"
+        ],
+        "type": "object",
+        "properties": {
+          "entryId": {
+            "type": "string",
+            "description": "Raw id of the entry at evaluation time; the entry may have been deleted since."
+          },
+          "matched": {
+            "type": "boolean",
+            "description": "Whether this entry satisfied the observed predicate."
+          }
+        },
+        "description": "An entry observed during evaluation; it may no longer exist when read later."
+      },
+      "LifecycleRuleSkippedReason": {
+        "enum": [
+          "PreconditionNotMet",
+          null
+        ]
+      },
+      "LifecycleRuleOutcome": {
+        "enum": [
+          "Satisfied",
+          "Failed",
+          "Skipped"
+        ],
+        "type": "string",
+        "description": "Reports the result of one rule for one entry."
+      },
+      "LifecycleCompletionReason": {
+        "enum": [
+          "RequirementsSatisfied",
+          "NoApplicableBlockingRequirements",
+          null
+        ]
+      },
+      "CardEntriesResponse": {
+        "required": [
+          "items",
+          "after",
+          "totalCount",
+          "lifecycleStates",
+          "facets"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardEntryResponse"
+            }
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "lifecycleStates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleSearchState"
+            }
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardFacetResponse"
+            }
+          }
+        }
+      },
+      "CardFacetResponse": {
+        "required": [
+          "property",
+          "items",
+          "after",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardFacetBucketResponse"
+            }
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CardFacetBucketResponse": {
+        "required": [
+          "value",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LifecycleSearchState": {
+        "required": [
+          "lifecycleId",
+          "activeRevision",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "lifecycleId": {
+            "type": "string",
+            "description": "Raw id of the lifecycle (a UUID), as `Lifecycle.lifecycleId` has it; not the global `Lifecycle.id`.",
+            "format": "uuid"
+          },
+          "activeRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "Number of the lifecycle's active revision; null before its first activation.",
+            "format": "int64"
+          },
+          "state": {
+            "description": "Whether the lifecycle is a draft, initializing or ready.",
+            "$ref": "#/components/schemas/LifecycleState"
+          }
+        },
+        "description": "The current state of one lifecycle that a `lifecycle` filter in the connection's `where` names, even when no entry matches."
+      },
+      "LifecycleState": {
+        "enum": [
+          "Draft",
+          "Initializing",
+          "Ready"
+        ],
+        "type": "string",
+        "description": "Tracks whether a lifecycle is a draft, being initialized or ready."
+      },
+      "CardEntryResponse": {
+        "required": [
+          "id",
+          "createdAt",
+          "updatedAt",
+          "properties",
+          "lifecycles",
+          "segments"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardEntryPropertyResponse"
+            }
+          },
+          "lifecycles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntryReadinessResponse"
+            }
+          },
+          "segments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EntryReadinessResponse": {
+        "required": [
+          "lifecycleId",
+          "activeRevision",
+          "assessment"
+        ],
+        "type": "object",
+        "properties": {
+          "lifecycleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activeRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "assessment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompactAssessmentResponse"
+              }
+            ]
+          }
+        }
+      },
+      "CompactAssessmentResponse": {
+        "required": [
+          "revision",
+          "evaluatedAt",
+          "state",
+          "firstIncompleteStepId",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LifecycleReadinessState"
+          },
+          "firstIncompleteStepId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompactStepResponse"
+            }
+          }
+        }
+      },
+      "CompactStepResponse": {
+        "required": [
+          "stepId",
+          "requirementsSatisfied",
+          "complete",
+          "locked",
+          "completionReason"
+        ],
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementsSatisfied": {
+            "type": "boolean"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "completionReason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LifecycleCompletionReason"
+              }
+            ]
+          }
+        }
+      },
+      "CardEntryPropertyResponse": {
+        "required": [
+          "id",
+          "value",
+          "type",
+          "delimiter",
+          "lastUpdated",
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/PropertyDataType"
+          },
+          "delimiter": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastUpdated": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SearchCardEntriesRequest": {
+        "type": "object",
+        "properties": {
+          "where": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SearchPredicate"
+              }
+            ]
+          },
+          "language": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Language"
+              }
+            ]
+          },
+          "sort": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sort"
+            }
+          },
+          "properties": {
+            "type": "array"
+          },
+          "lifecycleIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "includeEntries": {
+            "type": "boolean"
+          },
+          "includeTotalCount": {
+            "type": "boolean"
+          },
+          "includeSegments": {
+            "type": "boolean"
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetQuery"
+            }
+          }
+        }
+      },
+      "FacetQuery": {
+        "required": [
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "contains": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ignoreCase": {
+            "type": "boolean",
+            "default": false
+          },
+          "sort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FacetSort"
+              }
+            ]
+          },
+          "first": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 50
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "exclude": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FacetSort": {
+        "required": [
+          "by",
+          "direction"
+        ],
+        "type": "object",
+        "properties": {
+          "by": {
+            "description": "What the values are sorted by.",
+            "$ref": "#/components/schemas/FacetSortField"
+          },
+          "direction": {
+            "description": "Sort direction.",
+            "$ref": "#/components/schemas/SortDirection"
+          }
+        },
+        "description": "How facet values are sorted."
+      },
+      "SortDirection": {
+        "enum": [
+          "Ascending",
+          "Descending"
+        ],
+        "type": "string",
+        "description": "Sort order: ascending or descending."
+      },
+      "FacetSortField": {
+        "enum": [
+          "Count",
+          "Value"
+        ],
+        "type": "string",
+        "description": "What facet buckets are sorted by."
+      },
+      "Sort": {
+        "required": [
+          "property",
+          "direction"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "description": "Id of the property to sort by: a card property for card entries, a source property for source entries. It must be indexed for search and have a usable type: the source property's type, or a supported conversion configured on it.",
+            "$ref": "#/components/schemas/PropertyId"
+          },
+          "direction": {
+            "description": "Sort direction.",
+            "$ref": "#/components/schemas/SortDirection"
+          },
+          "mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Which element of a list property the sort compares. Required for a list property, and must be null for any other property.",
+                "$ref": "#/components/schemas/ListSortMode"
+              }
+            ]
+          }
+        },
+        "description": "One sort key for entries."
+      },
+      "ListSortMode": {
+        "enum": [
+          "Min",
+          "Max",
+          null
+        ]
+      },
+      "Language": {}
     },
     "securitySchemes": {
       "kindeOAuth": {
@@ -1578,6 +3779,10 @@
     {
       "name": "Authentication",
       "description": "Exchange registered data-provider credentials for an Occtoo bearer token."
+    },
+    {
+      "name": "Cards",
+      "description": "Indexed card search and saved lifecycle explanations. Requires read:cards."
     }
   ]
 }

@@ -237,7 +237,7 @@
                   "emptyPage": {
                     "summary": "No events currently match after the cursor",
                     "value": {
-                      "items": [ ],
+                      "items": [],
                       "after": "MDAzLjAwMDAwMDAwMDAwMDAwMTg0NDY3",
                       "hasMore": false
                     }
@@ -273,13 +273,13 @@
         },
         "security": [
           {
-            "kindeOAuth": [ ]
+            "kindeOAuth": []
           },
           {
-            "bearerAuth": [ ]
+            "bearerAuth": []
           },
           {
-            "apiKey": [ ]
+            "apiKey": []
           }
         ],
         "x-required-permissions": [
@@ -392,13 +392,13 @@
         },
         "security": [
           {
-            "kindeOAuth": [ ]
+            "kindeOAuth": []
           },
           {
-            "bearerAuth": [ ]
+            "bearerAuth": []
           },
           {
-            "apiKey": [ ]
+            "apiKey": []
           }
         ],
         "x-required-permissions": [
@@ -514,13 +514,13 @@
         },
         "security": [
           {
-            "kindeOAuth": [ ]
+            "kindeOAuth": []
           },
           {
-            "bearerAuth": [ ]
+            "bearerAuth": []
           },
           {
-            "apiKey": [ ]
+            "apiKey": []
           }
         ],
         "x-required-permissions": [
@@ -767,13 +767,13 @@
         },
         "security": [
           {
-            "kindeOAuth": [ ]
+            "kindeOAuth": []
           },
           {
-            "bearerAuth": [ ]
+            "bearerAuth": []
           },
           {
-            "apiKey": [ ]
+            "apiKey": []
           }
         ]
       }
@@ -844,15 +844,676 @@
         },
         "security": [
           {
-            "kindeOAuth": [ ]
+            "kindeOAuth": []
           },
           {
-            "bearerAuth": [ ]
+            "bearerAuth": []
           },
           {
-            "apiKey": [ ]
+            "apiKey": []
           }
         ]
+      }
+    },
+    "/v1/event-destinations": {
+      "get": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "List event destinations",
+        "description": "Returns the tenant's event destinations ordered by name. Pass the returned `after` to read the next page; a null `after` means there are no more. `totalCount` is null unless `includeTotalCount=true`.",
+        "operationId": "ListEventDestinations",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "includeTotalCount",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForwardPageOfPublicEventDestination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "read:eventdestinations"
+        ],
+        "x-permission-match": "any"
+      },
+      "post": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "Create an event destination",
+        "description": "Creates a webhook, Azure Storage Queue, Azure Service Bus or durable consumer destination. Only events that happen after it becomes active are delivered. A webhook starts as `PendingVerification` and delivers nothing until `verify` succeeds; its `signingSecret` is returned here once. The other types are active at once.",
+        "operationId": "CreateEventDestination",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePublicEventDestinationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedPublicEventDestination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:eventdestinations"
+        ],
+        "x-permission-match": "any"
+      }
+    },
+    "/v1/event-destinations/{id}": {
+      "get": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "Get an event destination",
+        "description": "Returns one event destination. Signing secrets and connection strings are never returned.",
+        "operationId": "GetEventDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEventDestination"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "read:eventdestinations"
+        ],
+        "x-permission-match": "any"
+      },
+      "patch": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "Change an event destination",
+        "description": "Changes the name, filter or configuration; fields left out stay as they are. A new webhook endpoint returns the webhook to `PendingVerification`. New Azure connection details cancel pending deliveries and delivery continues with events that happen after the change.",
+        "operationId": "UpdateEventDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePublicEventDestinationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEventDestination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:eventdestinations"
+        ],
+        "x-permission-match": "any"
+      },
+      "delete": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "Delete an event destination",
+        "description": "Deletes the destination and cancels its pending deliveries. Returns 204 also when the destination does not exist.",
+        "operationId": "DeleteEventDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:eventdestinations"
+        ],
+        "x-permission-match": "any"
+      }
+    },
+    "/v1/event-destinations/{id}/deliveries": {
+      "get": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "List the deliveries of an event destination",
+        "description": "Returns the recent deliveries of a push destination, newest first, to see what was sent and why a delivery failed. This is a short operational history: delivered and cancelled deliveries are kept for one hour, dead-lettered ones for seven days. A durable consumer has no deliveries. `totalCount` is always null.",
+        "operationId": "ListEventDestinationDeliveries",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForwardPageOfPublicEventDestinationDelivery"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "read:eventdestinations"
+        ],
+        "x-permission-match": "any"
+      }
+    },
+    "/v1/event-destinations/{id}/verify": {
+      "post": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "Verify a webhook",
+        "description": "Sends the CloudEvents webhook handshake, an `OPTIONS` request with `WebHook-Request-Origin`, to the endpoint and activates the webhook when the endpoint allows the origin. Returns 400 when the handshake fails or the destination is not a webhook, and 409 when the webhook is not pending verification.",
+        "operationId": "VerifyEventDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEventDestination"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:eventdestinations"
+        ],
+        "x-permission-match": "any"
+      }
+    },
+    "/v1/event-destinations/{id}/pause": {
+      "post": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "Pause an event destination",
+        "description": "Stops delivery. Pending deliveries of a push destination are cancelled; a durable consumer hands out no new batches. Returns 409 unless the destination is active.",
+        "operationId": "PauseEventDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEventDestination"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:eventdestinations"
+        ],
+        "x-permission-match": "any"
+      }
+    },
+    "/v1/event-destinations/{id}/resume": {
+      "post": {
+        "tags": [
+          "Event destinations"
+        ],
+        "summary": "Resume an event destination",
+        "description": "Starts delivery again. A push destination skips the events of the paused interval; a durable consumer continues where it stopped. Returns 409 unless the destination is paused.",
+        "operationId": "ResumeEventDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEventDestination"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "kindeOAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "x-required-permissions": [
+          "write:eventdestinations"
+        ],
+        "x-permission-match": "any"
       }
     }
   },
@@ -1195,6 +1856,368 @@
           }
         },
         "description": "One supported public event type and its current payload contract."
+      },
+      "PublicEventDestination": {
+        "required": [
+          "id",
+          "name",
+          "type",
+          "status",
+          "filter",
+          "target",
+          "startsAfterSequence",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the event destination.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "type": {
+            "description": "How events reach the destination. A durable consumer is pulled by the tenant's own workers; the other types are pushed to.",
+            "$ref": "#/components/schemas/EventDestinationType"
+          },
+          "status": {
+            "description": "Lifecycle status. Only an active destination receives events.",
+            "$ref": "#/components/schemas/EventDestinationStatus"
+          },
+          "filter": {
+            "type": "string",
+            "description": "Event filter in its stored form, in the filter language of the Events API."
+          },
+          "target": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Address events are pushed to, without credentials. Null for a durable consumer."
+          },
+          "startsAfterSequence": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Only events after this sequence are delivered. Null while a webhook waits for verification."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the destination was created.",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the destination was last changed.",
+            "format": "date-time"
+          }
+        },
+        "description": "A channel that receives the tenant's events matching its filter."
+      },
+      "EventDestinationStatus": {
+        "enum": [
+          "PendingVerification",
+          "Active",
+          "Paused",
+          "Disabled",
+          "Deleted"
+        ]
+      },
+      "EventDestinationType": {
+        "enum": [
+          "Webhook",
+          "AzureStorageQueue",
+          "AzureServiceBus",
+          "DurableConsumer"
+        ]
+      },
+      "ForwardPageOfPublicEventDestinationDelivery": {
+        "required": [
+          "items",
+          "after",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicEventDestinationDelivery"
+            }
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "PublicEventDestinationDelivery": {
+        "required": [
+          "id",
+          "eventSource",
+          "eventType",
+          "eventId",
+          "sequence",
+          "status",
+          "attemptCount",
+          "lastResponseStatus",
+          "lastError",
+          "createdAt",
+          "deliveredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the delivery, stable across retries. A webhook receives it as the `webhook-id` header.",
+            "format": "uuid"
+          },
+          "eventSource": {
+            "type": "string",
+            "description": "CloudEvent `source` of the event."
+          },
+          "eventType": {
+            "type": "string",
+            "description": "CloudEvent `type` of the event."
+          },
+          "eventId": {
+            "type": "string",
+            "description": "CloudEvent `id` of the event.",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "string",
+            "description": "CloudEvent `sequence` of the event."
+          },
+          "status": {
+            "description": "Pending while attempts remain, then delivered, dead-lettered or cancelled.",
+            "$ref": "#/components/schemas/EventDestinationDeliveryStatus"
+          },
+          "attemptCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Number of attempts made so far.",
+            "format": "int32"
+          },
+          "lastResponseStatus": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "HTTP status of the last attempt, when the target answered with one.",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Error of the last failed attempt."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the delivery was created.",
+            "format": "date-time"
+          },
+          "deliveredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the target accepted the event.",
+            "format": "date-time"
+          }
+        },
+        "description": "One event sent to one push destination."
+      },
+      "EventDestinationDeliveryStatus": {
+        "enum": [
+          "Pending",
+          "Delivered",
+          "DeadLettered",
+          "Cancelled"
+        ]
+      },
+      "UpdatePublicEventDestinationRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New display name."
+          },
+          "filter": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "New event filter."
+          },
+          "configuration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "New settings of the destination's type.",
+                "$ref": "#/components/schemas/PublicEventDestinationConfiguration"
+              }
+            ]
+          }
+        },
+        "description": "A change to an event destination. Fields left out stay as they are."
+      },
+      "PublicEventDestinationConfiguration": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Webhook: the HTTPS address events are posted to."
+          },
+          "connectionString": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Azure Storage Queue and Azure Service Bus: the connection string. It is stored encrypted and never returned."
+          },
+          "queueName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Azure Storage Queue: name of the queue."
+          },
+          "entityName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Azure Service Bus: name of the queue or topic."
+          }
+        },
+        "description": "Settings of an event destination. Send only the fields of the destination's type."
+      },
+      "CreatedPublicEventDestination": {
+        "required": [
+          "eventDestination",
+          "signingSecret"
+        ],
+        "type": "object",
+        "properties": {
+          "eventDestination": {
+            "description": "The destination.",
+            "$ref": "#/components/schemas/PublicEventDestination"
+          },
+          "signingSecret": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Webhook only: the secret that signs each request. It is shown once and cannot be read again."
+          }
+        },
+        "description": "A created event destination."
+      },
+      "CreatePublicEventDestinationRequest": {
+        "required": [
+          "name",
+          "type",
+          "filter"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Display name, 1 to 200 characters."
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How events reach the destination. It cannot change later.",
+                "$ref": "#/components/schemas/EventDestinationType"
+              }
+            ]
+          },
+          "filter": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Event filter in the filter language of the Events API. Every branch must name a `type`."
+          },
+          "configuration": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Settings of the type. A durable consumer takes none.",
+                "$ref": "#/components/schemas/PublicEventDestinationConfiguration"
+              }
+            ]
+          }
+        },
+        "description": "A new event destination."
+      },
+      "ForwardPageOfPublicEventDestination": {
+        "required": [
+          "items",
+          "after",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicEventDestination"
+            }
+          },
+          "after": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "totalCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -1242,6 +2265,10 @@
     {
       "name": "Event schemas",
       "description": "Retrieve immutable JSON Schemas referenced by each CloudEvent `dataschema` attribute."
+    },
+    {
+      "name": "Event destinations",
+      "description": "Manage the channels events are delivered through: webhooks, Azure Storage Queue and Azure Service Bus destinations that events are pushed to, and durable consumers that workers pull from. Every destination selects events with the filter language of the delivery operations."
     }
   ],
   "externalDocs": {
