@@ -1,0 +1,45 @@
+---
+title: "One GraphQL API for Occtoo"
+sidebarTitle: "GraphQL API"
+description: "Query and change sources, entries, cards, segments, destinations, media and more through one GraphQL endpoint at api.occtoo.com/graphql."
+keywords: ["GraphQL", "Fusion", "API", "Nitro"]
+---
+
+Occtoo now has one GraphQL endpoint for almost everything you can do in Studio. Ask for exactly the fields you need, and combine data from several parts of Occtoo in one request.
+
+| | |
+| --- | --- |
+| **Announced** | November 2026 |
+| **Affects** | Developers who integrate with Occtoo |
+| **Action needed** | None. The REST APIs keep working; use GraphQL where it suits you |
+
+## What you get
+
+- **One endpoint:** `https://api.occtoo.com/graphql`. It combines the configuration, data layer, destinations and media services into one schema.
+- **About 77 queries and 143 mutations** for sources, entries, cards, segments, managed tags, destinations, media, events and metrics, access, and Studio settings.
+- **Areas:** every query and mutation is tagged with one of ten areas, so you can quickly find the fields for one part of Occtoo.
+- **Typed entries:** read source, card and destination entries with typed property values, filters, sorting and facets.
+- **A described schema:** every type, field and argument has a description. Explore it in Nitro, the GraphQL editor at the endpoint, or download it as SDL.
+
+## Try it
+
+<Steps>
+  <Step title="Get a token">
+    Request an [Application access token](/api-reference/authentication/application-token) with your tenant ID as the audience and the scopes you need, such as `read:sources`.
+  </Step>
+  <Step title="Open Nitro">
+    Open [https://api.occtoo.com/graphql](https://api.occtoo.com/graphql) in a browser and add the header `Authorization: Bearer <access-token>`.
+  </Step>
+  <Step title="Run a query">
+    ```graphql
+    query {
+      dataSources(first: 5) {
+        totalCount
+        nodes { id name entriesCount }
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+Read more in the [GraphQL API overview](/api-reference/graphql/overview), [Getting started](/api-reference/graphql/getting-started), and [Conventions](/api-reference/graphql/conventions).
