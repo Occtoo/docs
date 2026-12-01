@@ -4,16 +4,18 @@ description: "New features, improvements, and fixes across the Occtoo platform"
 rss: true
 ---
 
-<Update label="November 2026" tags={["Platform","API","CLI","Events","Managed tags","Studio","Sources","Media","Destinations"]} description="Occtoo CLI, entry expiration, status page, managed tag events and live destination changes">
-  ## GraphQL API
-
-  One GraphQL endpoint, `https://api.occtoo.com/graphql`, now covers sources, entries, cards, segments, managed tags, destinations, media, events and metrics, access, and Studio settings. It combines four services into one schema with about 77 queries and 143 mutations, each tagged with one of ten areas. Authenticate with an Application access token, and explore the schema in Nitro at the endpoint. See [GraphQL API](/api-reference/graphql/overview) and the [announcement](/announcements/graphql-api).
-
+<Update label="December 2026" tags={["CLI"]} description="Occtoo CLI">
   ## Occtoo CLI
 
   Work with Occtoo from your terminal, scripts and CI with the new `occtoo` command. Sign in through the browser with `occtoo auth login`, or set an application or API key in environment variables for CI. Every command prints a table for people and JSON with `--output json`, and takes JSON input instead of prompts when it runs in a script.
 
   The CLI covers sources and properties, file imports from CSV, Excel and Avro, media uploads with properties from a spreadsheet, cards, segments, relations, lifecycles, destinations, live and past events, event destinations, applications, managed tags and languages. `occtoo demo seed` fills an organization with realistic demo data, and `occtoo demo cleanup` removes it again. The CLI is at version 0.1.0 and you install it from source with Cargo. See the [CLI documentation](/cli/overview).
+</Update>
+
+<Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]} description="Entry expiration, status page, managed tag events and live destination changes">
+  ## GraphQL API
+
+  One GraphQL endpoint, `https://api.occtoo.com/graphql`, now covers sources, entries, cards, segments, managed tags, destinations, media, events and metrics, access, and Studio settings. It combines four services into one schema with about 77 queries and 143 mutations, each tagged with one of ten areas. Authenticate with an Application access token, and explore the schema in Nitro at the endpoint. See [GraphQL API](/api-reference/graphql/overview) and the [announcement](/announcements/graphql-api).
 
   ## Data-source entry expiration
 
