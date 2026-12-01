@@ -1,7 +1,7 @@
 ---
 title: "Install the CLI"
 sidebarTitle: "Installation"
-description: "Build and install the occtoo command with Cargo"
+description: "Install the occtoo command on macOS, Linux or Windows with one command"
 ---
 
 The CLI is one program named `occtoo`, built for macOS (Apple silicon and Intel), Linux (x86_64 and arm64) and Windows (x86_64). You don't need Rust or any other tools to install it.
@@ -24,8 +24,10 @@ irm https://get.occtoo.com/install.ps1 | iex
 
 The script downloads the latest [release](https://github.com/Occtoo/cli/releases) for your system, checks it against its SHA-256 checksum, and puts `occtoo` in `~/.occtoo/bin` (`%USERPROFILE%\.occtoo\bin` on Windows). It doesn't need administrator rights.
 
-- On macOS and Linux, it prints the line that adds that folder to your `PATH`. Add it to your shell's startup file, such as `~/.zshrc`.
-- On Windows, it adds the folder to your `PATH` itself. Open a new terminal to use `occtoo`.
+It also adds that folder to your `PATH`:
+
+- On macOS and Linux, in the startup file of your shell: `~/.zshrc`, `~/.bash_profile` on macOS or `~/.bashrc` on Linux, `~/.config/fish/conf.d/occtoo.fish`, or `~/.profile`. Open a new terminal, or run `exec $SHELL`, to use `occtoo` in the one you installed from.
+- On Windows, for your user and for the PowerShell window you installed from, so `occtoo` works right away.
 
 Check that it works:
 
