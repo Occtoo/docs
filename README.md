@@ -40,6 +40,16 @@ mint dev
 
 View your local preview at `http://localhost:3000`.
 
+## GraphQL reference
+
+The GraphQL reference pages are generated from `api-reference/graphql/schema.graphql`, a snapshot of the live schema. Refresh it when the API changes:
+
+```bash
+curl -sf https://api.occtoo.com/graphql/schema.graphql | grep -v '^  | DIRECTIVE_DEFINITION$' > api-reference/graphql/schema.graphql
+```
+
+The `grep` drops a directive location that Mintlify's GraphQL parser rejects.
+
 ## Publishing changes
 
 Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
