@@ -246,13 +246,262 @@
           {
             "group": "Getting started",
             "pages": [
-              "api-reference/overview"
+              "api-reference/overview",
+              "api-reference/authentication/application-token",
+              "api-reference/rate-limits"
             ]
           },
           {
-            "group": "Application authentication",
+            "group": "REST API",
             "pages": [
-              "api-reference/authentication/application-token"
+              {
+                "group": "Ingest API",
+                "openapi": "/api-reference/openapi/ingest.json",
+                "pages": [
+                  "api-reference/ingest/overview",
+                  "POST /v1/sources/{sourceId}",
+                  "GET /v1/sources/{sourceId}/entries",
+                  "GET /v1/sources/{sourceId}/entries/{entryId}",
+                  "POST /datasources/{dataSource}/import",
+                  {
+                    "group": "Card entries",
+                    "pages": [
+                      "POST /v1/card-definitions/{cardId}/entries/search",
+                      "POST /v1/card-definitions/{cardId}/entries/{entryId}/relations/{relationId}/search",
+                      "GET /v1/card-definitions/{cardId}/entries/{entryId}/lifecycles/{lifecycleId}"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Events API",
+                "openapi": "/api-reference/openapi/events.json",
+                "pages": [
+                  "api-reference/events/overview",
+                  "GET /v1/event-types",
+                  "GET /v1/events",
+                  "GET /v1/events/metadata",
+                  "GET /v1/events/stream",
+                  "GET /v1/events/schemas/{type}/{version}",
+                  "api-reference/events/streaming",
+                  "api-reference/events/durable-consumers",
+                  "POST /v1/event-destinations/{id}/pull",
+                  "POST /v1/event-destinations/{id}/acknowledge",
+                  {
+                    "group": "Event destinations",
+                    "pages": [
+                      "GET /v1/event-destinations",
+                      "POST /v1/event-destinations",
+                      "GET /v1/event-destinations/{id}",
+                      "PATCH /v1/event-destinations/{id}",
+                      "DELETE /v1/event-destinations/{id}",
+                      "GET /v1/event-destinations/{id}/deliveries",
+                      "POST /v1/event-destinations/{id}/verify",
+                      "POST /v1/event-destinations/{id}/pause",
+                      "POST /v1/event-destinations/{id}/resume"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Configuration API",
+                "openapi": "/api-reference/openapi/configuration.json",
+                "pages": [
+                  "api-reference/configuration/overview",
+                  {
+                    "group": "Sources",
+                    "pages": [
+                      "GET /v1/sources",
+                      "POST /v1/sources",
+                      "GET /v1/sources/{sourceId}",
+                      "PATCH /v1/sources/{sourceId}",
+                      "DELETE /v1/sources/{sourceId}",
+                      "POST /v1/sources/{sourceId}/purge",
+                      "PATCH /v1/sources/{sourceId}/properties",
+                      "DELETE /v1/sources/{sourceId}/properties",
+                      "GET /v1/sources/{sourceId}/properties",
+                      "GET /v1/sources/{sourceId}/properties/{propertyId}",
+                      "PUT /v1/sources/{sourceId}/properties/{propertyId}",
+                      "DELETE /v1/sources/{sourceId}/properties/{propertyId}",
+                      "GET /v1/sources/{sourceId}/folders",
+                      "POST /v1/sources/{sourceId}/folders",
+                      "GET /v1/sources/{sourceId}/folders/{folderId}",
+                      "PATCH /v1/sources/{sourceId}/folders/{folderId}",
+                      "DELETE /v1/sources/{sourceId}/folders/{folderId}",
+                      "POST /v1/sources/{sourceId}/folders/{folderId}/move"
+                    ]
+                  },
+                  {
+                    "group": "Card definitions",
+                    "pages": [
+                      "GET /v1/card-definitions",
+                      "POST /v1/card-definitions",
+                      "GET /v1/card-definitions/{cardId}",
+                      "PATCH /v1/card-definitions/{cardId}",
+                      "DELETE /v1/card-definitions/{cardId}",
+                      "POST /v1/card-definitions/{cardId}/activations"
+                    ]
+                  },
+                  {
+                    "group": "Card exports",
+                    "pages": [
+                      "POST /v1/card-definitions/{cardId}/exports",
+                      "GET /v1/card-definitions/{cardId}/exports/{exportId}"
+                    ]
+                  },
+                  {
+                    "group": "Relation definitions",
+                    "pages": [
+                      "GET /v1/relation-definitions",
+                      "POST /v1/relation-definitions",
+                      "GET /v1/relation-definitions/{relationId}",
+                      "PATCH /v1/relation-definitions/{relationId}",
+                      "DELETE /v1/relation-definitions/{relationId}"
+                    ]
+                  },
+                  {
+                    "group": "Lifecycles",
+                    "pages": [
+                      "GET /v1/card-definitions/{cardId}/lifecycles",
+                      "POST /v1/card-definitions/{cardId}/lifecycles",
+                      "POST /v1/card-definitions/{cardId}/lifecycles/preview",
+                      "GET /v1/lifecycles/{id}",
+                      "PATCH /v1/lifecycles/{id}",
+                      "DELETE /v1/lifecycles/{id}",
+                      "POST /v1/lifecycles/{id}/activations",
+                      "GET /v1/lifecycles/{id}/revisions/{revision}",
+                      "GET /v1/lifecycles/{id}/initialization"
+                    ]
+                  },
+                  {
+                    "group": "Segments",
+                    "pages": [
+                      "GET /v1/card-definitions/{cardId}/segments",
+                      "POST /v1/card-definitions/{cardId}/segments",
+                      "GET /v1/card-definitions/{cardId}/segments/{segmentId}",
+                      "PATCH /v1/card-definitions/{cardId}/segments/{segmentId}",
+                      "DELETE /v1/card-definitions/{cardId}/segments/{segmentId}"
+                    ]
+                  },
+                  {
+                    "group": "Destinations",
+                    "pages": [
+                      "GET /v1/destinations",
+                      "POST /v1/destinations",
+                      "GET /v1/destinations/{destinationId}",
+                      "PATCH /v1/destinations/{destinationId}",
+                      "DELETE /v1/destinations/{destinationId}"
+                    ]
+                  },
+                  {
+                    "group": "Destination versions",
+                    "pages": [
+                      "GET /v1/destinations/{destinationId}/versions",
+                      "POST /v1/destinations/{destinationId}/versions",
+                      "GET /v1/destinations/{destinationId}/versions/{version}",
+                      "PATCH /v1/destinations/{destinationId}/versions/{version}",
+                      "DELETE /v1/destinations/{destinationId}/versions/{version}",
+                      "POST /v1/destinations/{destinationId}/versions/{version}/publications",
+                      "GET /v1/destinations/{destinationId}/versions/{version}/publications/latest"
+                    ]
+                  },
+                  {
+                    "group": "Destination endpoints",
+                    "pages": [
+                      "GET /v1/destinations/{destinationId}/versions/{version}/endpoints",
+                      "POST /v1/destinations/{destinationId}/versions/{version}/endpoints",
+                      "GET /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}",
+                      "PATCH /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}",
+                      "DELETE /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}",
+                      "DELETE /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}/pending-content"
+                    ]
+                  },
+                  {
+                    "group": "Languages",
+                    "pages": [
+                      "GET /v1/languages",
+                      "PUT /v1/languages"
+                    ]
+                  },
+                  {
+                    "group": "Applications",
+                    "pages": [
+                      "GET /v1/applications",
+                      "POST /v1/applications",
+                      "GET /v1/applications/access-catalog",
+                      "GET /v1/applications/{applicationId}",
+                      "PUT /v1/applications/{applicationId}",
+                      "DELETE /v1/applications/{applicationId}"
+                    ]
+                  },
+                  {
+                    "group": "Managed tags",
+                    "pages": [
+                      "GET /v1/managed-tags",
+                      "POST /v1/managed-tags",
+                      "GET /v1/managed-tags/{managedTagId}",
+                      "PUT /v1/managed-tags/{managedTagId}",
+                      "DELETE /v1/managed-tags/{managedTagId}",
+                      "GET /v1/managed-tags/{managedTagId}/values",
+                      "POST /v1/managed-tags/{managedTagId}/values",
+                      "GET /v1/managed-tags/{managedTagId}/values/{key}",
+                      "PUT /v1/managed-tags/{managedTagId}/values/{key}",
+                      "DELETE /v1/managed-tags/{managedTagId}/values/{key}"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Assets API",
+                "openapi": "/api-reference/openapi/assets.json",
+                "pages": [
+                  "api-reference/assets/overview",
+                  "POST /v1/assets/{dataSourceId}",
+                  "PUT /v1/assets/{dataSourceId}",
+                  "GET /v1/assets/{dataSourceId}",
+                  "DELETE /v1/assets/{dataSourceId}",
+                  "POST /v1/assets/{dataSourceId}/uploadLinks",
+                  "POST /v1/assets/{dataSourceId}/complete"
+                ]
+              },
+              {
+                "group": "Media API",
+                "openapi": "/api-reference/openapi/media.json",
+                "pages": [
+                  "api-reference/media/overview",
+                  {
+                    "group": "Image conversions",
+                    "pages": [
+                      "POST /v1/image-conversions",
+                      "POST /v1/image-conversions/{id}/convert",
+                      "GET /v1/image-conversions/jobs/{jobId}"
+                    ]
+                  },
+                  {
+                    "group": "Conversion presets",
+                    "pages": [
+                      "GET /v1/conversion-presets",
+                      "POST /v1/conversion-presets",
+                      "GET /v1/conversion-presets/{id}",
+                      "PUT /v1/conversion-presets/{id}",
+                      "DELETE /v1/conversion-presets/{id}"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Data consumption",
+                "pages": [
+                  "api-reference/consumption/overview",
+                  {
+                    "group": "Destination entries",
+                    "openapi": "/api-reference/openapi/destinations.json",
+                    "pages": [
+                      "POST /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}/entries/search"
+                    ]
+                  }
+                ]
+              }
             ]
           },
           {
@@ -265,254 +514,6 @@
               "api-reference/graphql/overview",
               "api-reference/graphql/getting-started",
               "api-reference/graphql/conventions"
-            ]
-          },
-          {
-            "group": "Ingest API",
-            "openapi": "/api-reference/openapi/ingest.json",
-            "pages": [
-              "api-reference/ingest/overview",
-              "POST /v1/sources/{sourceId}",
-              "GET /v1/sources/{sourceId}/entries",
-              "GET /v1/sources/{sourceId}/entries/{entryId}",
-              "POST /datasources/{dataSource}/import",
-              {
-                "group": "Card entries",
-                "pages": [
-                  "POST /v1/card-definitions/{cardId}/entries/search",
-                  "POST /v1/card-definitions/{cardId}/entries/{entryId}/relations/{relationId}/search",
-                  "GET /v1/card-definitions/{cardId}/entries/{entryId}/lifecycles/{lifecycleId}"
-                ]
-              }
-            ]
-          },
-          {
-            "group": "Events API",
-            "openapi": "/api-reference/openapi/events.json",
-            "pages": [
-              "api-reference/events/overview",
-              "GET /v1/event-types",
-              "GET /v1/events",
-              "GET /v1/events/metadata",
-              "GET /v1/events/stream",
-              "GET /v1/events/schemas/{type}/{version}",
-              "api-reference/events/streaming",
-              "api-reference/events/durable-consumers",
-              "POST /v1/event-destinations/{id}/pull",
-              "POST /v1/event-destinations/{id}/acknowledge",
-              {
-                "group": "Event destinations",
-                "pages": [
-                  "GET /v1/event-destinations",
-                  "POST /v1/event-destinations",
-                  "GET /v1/event-destinations/{id}",
-                  "PATCH /v1/event-destinations/{id}",
-                  "DELETE /v1/event-destinations/{id}",
-                  "GET /v1/event-destinations/{id}/deliveries",
-                  "POST /v1/event-destinations/{id}/verify",
-                  "POST /v1/event-destinations/{id}/pause",
-                  "POST /v1/event-destinations/{id}/resume"
-                ]
-              }
-            ]
-          },
-          {
-            "group": "Configuration API",
-            "openapi": "/api-reference/openapi/configuration.json",
-            "pages": [
-              "api-reference/configuration/overview",
-              {
-                "group": "Sources",
-                "pages": [
-                  "GET /v1/sources",
-                  "POST /v1/sources",
-                  "GET /v1/sources/{sourceId}",
-                  "PATCH /v1/sources/{sourceId}",
-                  "DELETE /v1/sources/{sourceId}",
-                  "POST /v1/sources/{sourceId}/purge",
-                  "PATCH /v1/sources/{sourceId}/properties",
-                  "DELETE /v1/sources/{sourceId}/properties",
-                  "GET /v1/sources/{sourceId}/properties",
-                  "GET /v1/sources/{sourceId}/properties/{propertyId}",
-                  "PUT /v1/sources/{sourceId}/properties/{propertyId}",
-                  "DELETE /v1/sources/{sourceId}/properties/{propertyId}",
-                  "GET /v1/sources/{sourceId}/folders",
-                  "POST /v1/sources/{sourceId}/folders",
-                  "GET /v1/sources/{sourceId}/folders/{folderId}",
-                  "PATCH /v1/sources/{sourceId}/folders/{folderId}",
-                  "DELETE /v1/sources/{sourceId}/folders/{folderId}",
-                  "POST /v1/sources/{sourceId}/folders/{folderId}/move"
-                ]
-              },
-              {
-                "group": "Card definitions",
-                "pages": [
-                  "GET /v1/card-definitions",
-                  "POST /v1/card-definitions",
-                  "GET /v1/card-definitions/{cardId}",
-                  "PATCH /v1/card-definitions/{cardId}",
-                  "DELETE /v1/card-definitions/{cardId}",
-                  "POST /v1/card-definitions/{cardId}/activations"
-                ]
-              },
-              {
-                "group": "Card exports",
-                "pages": [
-                  "POST /v1/card-definitions/{cardId}/exports",
-                  "GET /v1/card-definitions/{cardId}/exports/{exportId}"
-                ]
-              },
-              {
-                "group": "Relation definitions",
-                "pages": [
-                  "GET /v1/relation-definitions",
-                  "POST /v1/relation-definitions",
-                  "GET /v1/relation-definitions/{relationId}",
-                  "PATCH /v1/relation-definitions/{relationId}",
-                  "DELETE /v1/relation-definitions/{relationId}"
-                ]
-              },
-              {
-                "group": "Lifecycles",
-                "pages": [
-                  "GET /v1/card-definitions/{cardId}/lifecycles",
-                  "POST /v1/card-definitions/{cardId}/lifecycles",
-                  "POST /v1/card-definitions/{cardId}/lifecycles/preview",
-                  "GET /v1/lifecycles/{id}",
-                  "PATCH /v1/lifecycles/{id}",
-                  "DELETE /v1/lifecycles/{id}",
-                  "POST /v1/lifecycles/{id}/activations",
-                  "GET /v1/lifecycles/{id}/revisions/{revision}",
-                  "GET /v1/lifecycles/{id}/initialization"
-                ]
-              },
-              {
-                "group": "Segments",
-                "pages": [
-                  "GET /v1/card-definitions/{cardId}/segments",
-                  "POST /v1/card-definitions/{cardId}/segments",
-                  "GET /v1/card-definitions/{cardId}/segments/{segmentId}",
-                  "PATCH /v1/card-definitions/{cardId}/segments/{segmentId}",
-                  "DELETE /v1/card-definitions/{cardId}/segments/{segmentId}"
-                ]
-              },
-              {
-                "group": "Destinations",
-                "pages": [
-                  "GET /v1/destinations",
-                  "POST /v1/destinations",
-                  "GET /v1/destinations/{destinationId}",
-                  "PATCH /v1/destinations/{destinationId}",
-                  "DELETE /v1/destinations/{destinationId}"
-                ]
-              },
-              {
-                "group": "Destination versions",
-                "pages": [
-                  "GET /v1/destinations/{destinationId}/versions",
-                  "POST /v1/destinations/{destinationId}/versions",
-                  "GET /v1/destinations/{destinationId}/versions/{version}",
-                  "PATCH /v1/destinations/{destinationId}/versions/{version}",
-                  "DELETE /v1/destinations/{destinationId}/versions/{version}",
-                  "POST /v1/destinations/{destinationId}/versions/{version}/publications",
-                  "GET /v1/destinations/{destinationId}/versions/{version}/publications/latest"
-                ]
-              },
-              {
-                "group": "Destination endpoints",
-                "pages": [
-                  "GET /v1/destinations/{destinationId}/versions/{version}/endpoints",
-                  "POST /v1/destinations/{destinationId}/versions/{version}/endpoints",
-                  "GET /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}",
-                  "PATCH /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}",
-                  "DELETE /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}",
-                  "DELETE /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}/pending-content"
-                ]
-              },
-              {
-                "group": "Languages",
-                "pages": [
-                  "GET /v1/languages",
-                  "PUT /v1/languages"
-                ]
-              },
-              {
-                "group": "Applications",
-                "pages": [
-                  "GET /v1/applications",
-                  "POST /v1/applications",
-                  "GET /v1/applications/access-catalog",
-                  "GET /v1/applications/{applicationId}",
-                  "PUT /v1/applications/{applicationId}",
-                  "DELETE /v1/applications/{applicationId}"
-                ]
-              },
-              {
-                "group": "Managed tags",
-                "pages": [
-                  "GET /v1/managed-tags",
-                  "POST /v1/managed-tags",
-                  "GET /v1/managed-tags/{managedTagId}",
-                  "PUT /v1/managed-tags/{managedTagId}",
-                  "DELETE /v1/managed-tags/{managedTagId}",
-                  "GET /v1/managed-tags/{managedTagId}/values",
-                  "POST /v1/managed-tags/{managedTagId}/values",
-                  "GET /v1/managed-tags/{managedTagId}/values/{key}",
-                  "PUT /v1/managed-tags/{managedTagId}/values/{key}",
-                  "DELETE /v1/managed-tags/{managedTagId}/values/{key}"
-                ]
-              }
-            ]
-          },
-          {
-            "group": "Assets API",
-            "openapi": "/api-reference/openapi/assets.json",
-            "pages": [
-              "api-reference/assets/overview",
-              "POST /v1/assets/{dataSourceId}",
-              "PUT /v1/assets/{dataSourceId}",
-              "GET /v1/assets/{dataSourceId}",
-              "DELETE /v1/assets/{dataSourceId}",
-              "POST /v1/assets/{dataSourceId}/uploadLinks",
-              "POST /v1/assets/{dataSourceId}/complete"
-            ]
-          },
-          {
-            "group": "Media API",
-            "openapi": "/api-reference/openapi/media.json",
-            "pages": [
-              "api-reference/media/overview",
-              {
-                "group": "Image conversions",
-                "pages": [
-                  "POST /v1/image-conversions",
-                  "POST /v1/image-conversions/{id}/convert",
-                  "GET /v1/image-conversions/jobs/{jobId}"
-                ]
-              },
-              {
-                "group": "Conversion presets",
-                "pages": [
-                  "GET /v1/conversion-presets",
-                  "POST /v1/conversion-presets",
-                  "GET /v1/conversion-presets/{id}",
-                  "PUT /v1/conversion-presets/{id}",
-                  "DELETE /v1/conversion-presets/{id}"
-                ]
-              }
-            ]
-          },
-          {
-            "group": "Data consumption",
-            "pages": [
-              "api-reference/consumption/overview",
-              {
-                "group": "Destination entries",
-                "openapi": "/api-reference/openapi/destinations.json",
-                "pages": [
-                  "POST /v1/destinations/{destinationId}/versions/{version}/endpoints/{endpoint}/entries/search"
-                ]
-              }
             ]
           }
         ]
