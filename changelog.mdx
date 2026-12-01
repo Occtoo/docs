@@ -55,6 +55,12 @@ rss: true
 
   After a run, the Destination Query Tool shows the request as a ready-to-copy cURL command next to the response. See [Generate documentation](/guides/studio/destinations/generate-documentation#try-a-request).
 
+  ## Occtoo CLI
+
+  Work with Occtoo from your terminal, scripts and CI with the new `occtoo` command. Sign in through the browser with `occtoo auth login`, or set an application or API key in environment variables for CI. Every command prints a table for people and JSON with `--output json`, and takes JSON input instead of prompts when it runs in a script.
+
+  The CLI covers sources and properties, file imports from CSV, Excel and Avro, media uploads with properties from a spreadsheet, cards, segments, relations, lifecycles, destinations, live and past events, event destinations, applications, managed tags and languages. `occtoo demo seed` fills an organization with realistic demo data, and `occtoo demo cleanup` removes it again. The CLI is at version 0.1.0 and you install it from source with Cargo. See the [CLI documentation](/cli/overview).
+
   ## Clear a boolean value
 
   Boolean properties in the Catalog now offer **Not set** next to **True** and **False**, so you can clear a value instead of only flipping it. See [Enrich an entry](/guides/studio/catalog/enrich-an-entry).

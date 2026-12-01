@@ -514,6 +514,39 @@
         ]
       },
       {
+        "tab": "CLI",
+        "icon": "terminal",
+        "groups": [
+          {
+            "group": "Using the CLI",
+            "pages": [
+              "cli/overview",
+              "cli/installation",
+              "cli/authentication",
+              "cli/quickstart",
+              "cli/scripting"
+            ]
+          },
+          {
+            "group": "Command reference",
+            "pages": [
+              "cli/commands/sources",
+              "cli/commands/cards",
+              "cli/commands/segments",
+              "cli/commands/relations",
+              "cli/commands/lifecycles",
+              "cli/commands/destinations",
+              "cli/commands/media",
+              "cli/commands/events",
+              "cli/commands/applications",
+              "cli/commands/managed-tags",
+              "cli/commands/languages",
+              "cli/commands/demo"
+            ]
+          }
+        ]
+      },
+      {
         "tab": "Integrations",
         "icon": "plug",
         "groups": [
