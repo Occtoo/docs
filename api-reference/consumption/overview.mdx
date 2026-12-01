@@ -33,8 +33,8 @@ https://destinations.occtoo.com/destinations/{@DESTINATION-ID}/token
 ```
 
 <Warning>
-There is a rate limit of 100 token requests per hour for an application, so it is **highly** recommended to employ mechanisms to store and reuse the received token for the time period it is valid.
-If the rate limit is exceeded the token endpoint will respond with a 429 HTTP response. The 429 response contains a Retry-After header which gives an indication when the rate limit is reset.
+Each application can request at most 500 tokens per hour, counted per client ID. Store the token and reuse it until it expires.
+Over the limit, the token endpoint returns `429`. The response has no `Retry-After` header; the count resets at the end of the hourly window. See [Rate limits](/api-reference/rate-limits).
 </Warning>
 
 ##### Request payload
