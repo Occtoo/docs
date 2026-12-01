@@ -257,6 +257,10 @@
           },
           {
             "group": "GraphQL API",
+            "graphql": {
+              "source": "api-reference/graphql/schema.graphql",
+              "directory": "api-reference/graphql/reference"
+            },
             "pages": [
               "api-reference/graphql/overview",
               "api-reference/graphql/getting-started",
