@@ -21,6 +21,12 @@ rss: true
 
   Subscribe at the top of the page to get an email, or a signed webhook call, whenever an incident or maintenance is posted or updated. A machine-readable summary is available at `https://status.occtoo.com/status.json`.
 
+  ## MCP code mode
+
+  The Occtoo MCP server now gives your assistant three tools instead of dozens: `search` finds what it needs in the GraphQL schema, `execute` runs a short JavaScript function that calls the GraphQL API and returns only the answer, and `draft` prepares a data source, card definition, segment, destination, API version, or endpoint for you to review.
+
+  The code runs in an isolated sandbox with no network access, using your own permissions. Your token never enters the sandbox. The older tools still work, so existing scripts keep running. See [Occtoo MCP server](/get-started/occtoo-mcp).
+
   ## Managed tag events
 
   React to changes in managed tag lists and values through the Events API, SSE, durable consumers, webhooks, Azure Storage Queue, or Azure Service Bus. Six new types cover list creation, update, and deletion, plus value addition, update, and deletion. Filter by `managedTagId` and use `subject` to select a value key.

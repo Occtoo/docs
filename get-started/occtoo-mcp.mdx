@@ -1,11 +1,14 @@
 ---
 title: "Occtoo MCP server"
+description: "Connect an AI assistant to your Occtoo tenant with code mode: three tools that search the API, run code against it, and draft changes for review."
 ---
 
-The Occtoo MCP server, hosted at `mcp.occtoo.com`, exposes the platform over the [Model Context Protocol](https://modelcontextprotocol.io), the open standard for connecting AI assistants and agents to external systems. Once connected, an MCP-aware client — Claude, an IDE assistant, or your own agent — can query and manage your Occtoo tenant through a set of typed tools instead of hand-writing REST calls.
+The Occtoo MCP server, hosted at `mcp.occtoo.com`, exposes the platform over the [Model Context Protocol](https://modelcontextprotocol.io), the open standard for connecting AI assistants and agents to external systems. Once connected, an MCP-aware client — Claude, ChatGPT, an IDE assistant, or your own agent — can read and manage your Occtoo tenant for you.
+
+The server works in **code mode**. Instead of picking from dozens of narrow tools, your assistant uses three: `search`, `execute`, and `draft`.
 
 <Info>
-  Tool names, parameters, and the set of available capabilities may change between releases. Treat the server's own tools listing as the authoritative contract (see [Tool Reference](#tool-reference)) and pin to a known-good configuration for anything you automate.
+  The server's own tools listing is the source of truth for tool names, descriptions, and parameters. Ask your client to list the tools to see exactly what you can call.
 </Info>
 
 ## What it is good for
@@ -19,75 +22,221 @@ The MCP server is the fastest way to let an assistant work _against_ your tenant
 
 It is **not** a replacement for published destinations, which remain the right surface for high-volume, low-latency, application-facing reads. The MCP server is a single, tenant-wide control surface for interactive and agentic work, not a CDN-backed query API.
 
-## Capabilities
+## How code mode works
 
-The server exposes tools across the whole platform surface:
+In code mode, your assistant talks to the Occtoo GraphQL API by writing short JavaScript functions:
 
-| Area | What you can do |
+1. It calls `search` to look up the queries, mutations, and fields it needs in the API schema.
+2. It calls `execute` with a function that runs those queries. The function can page through results, filter, join, and count. Only the final, small result comes back to the assistant.
+3. When you want to review a change before it happens, it calls `draft`. You get a form to check and submit.
+
+The code runs on Occtoo's servers in an isolated sandbox, with your own permissions. Everything the GraphQL API offers is in reach: sources, entries, cards, segments, managed tags, destinations, media, events and metrics, access, and Studio settings.
+
+## Tools
+
+### `search`
+
+Finds what the assistant needs in the GraphQL schema. The assistant writes an async function that reads `occtoo.schema()` and returns only the relevant part. Each query and mutation is tagged with an area, such as `sources`, `cards`, or `destinations`, so it is easy to narrow down.
+
+`search` is read-only and doesn't touch your data.
+
+```javascript
+// Which queries are there for segments, and what arguments do they take?
+async () => {
+  const { types } = await occtoo.schema();
+  return types.Query.fields
+    .filter(f => f.area === "segments" && !f.deprecated)
+    .map(f => ({ name: f.name, type: f.type, args: f.args }));
+}
+```
+
+### `execute`
+
+Runs GraphQL against your tenant. The assistant writes an async function that calls `occtoo.graphql({ query, variables })` as many times as it needs, and returns only the answer. A single call can do what used to take many tool calls.
+
+`occtoo.schema()` isn't available in `execute`. The assistant uses `search` for that.
+
+```javascript
+// Which live data sources have entry expiration turned on?
+async () => {
+  const result = [];
+  let after = null;
+  do {
+    const r = await occtoo.graphql({
+      query: `query ($after: String) {
+        dataSources(first: 50, after: $after) {
+          nodes { name ttl deletedAt }
+          pageInfo { hasNextPage endCursor }
+        }
+      }`,
+      variables: { after },
+    });
+    if (r.errors) return r.errors;
+    const page = r.data.dataSources;
+    for (const s of page.nodes) {
+      if (s.ttl && !s.deletedAt) result.push({ name: s.name, ttl: s.ttl });
+    }
+    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+  } while (after);
+  return result;
+}
+```
+
+`execute` can also run mutations, which change your data. Mutations need a connection with write access. On a read-only connection, the server refuses them.
+
+### `draft`
+
+Prepares a change for you to review instead of making it straight away. Set exactly one of these arguments: `dataSource`, `cardDefinition`, `segment`, `destination`, `apiVersion`, or `endpoint`. The tool returns a form prefilled from your request. You adjust it and submit, and the form creates the item.
+
+In clients that show MCP Apps, such as Claude and ChatGPT, the form appears in the chat.
+
+```json
+{
+  "dataSource": {
+    "name": "Products",
+    "properties": [
+      { "name": "sku", "type": "Text" },
+      { "name": "name", "type": "LocalizedText" },
+      { "name": "price", "type": "Decimal" }
+    ]
+  }
+}
+```
+
+`draft` itself doesn't change anything. It needs write permission for the kind of item you are drafting.
+
+<Tip>
+  Your client may list the tools under a longer name, for example `mcp__occtoo__execute`. That is the same tool.
+</Tip>
+
+## Sandbox limits and security
+
+Each `search` and `execute` call runs in a fresh [workerd](https://github.com/cloudflare/workerd) isolate, the open-source runtime behind Cloudflare Workers. Nothing is kept between calls.
+
+| Limit | Value |
 | --- | --- |
-| **Discover configuration** | Map the tenant graph — data sources, card definitions, segments, destinations, endpoints — and drill into any node. |
-| **Query and inspect data** | Search source entries and cards with typed filters, read raw source rows, look up distinct values, and read change history. |
-| **Import and edit data** | Upsert or delete typed entries and edit data-source property schemas — the same ingest path as the Ingest API, driven by the assistant. |
-| **Build configuration** | Create and update data sources, card definitions, relations, segments, destinations, API versions, and endpoints. |
-| **Inspect publishing** | Trace an entry's lifecycle, inspect the destination index and indexing queue, and diagnose why a card isn't published. |
-| **Read metrics** | List and query the tenant's operational metrics. |
+| Run time per call | 30 seconds |
+| GraphQL calls per run | 100 |
+| Data fetched from the API per run | 16 MB in total, 4 MB per response |
+| Result returned to the assistant | 40,000 characters |
+| Code size | 20,000 characters |
+
+If the code goes over a limit, the call fails with a message that tells the assistant how to ask for less, for example a smaller page, fewer fields, or a count instead of a list.
+
+How your data and credentials are protected:
+
+- **No network access.** The code can't reach the internet or any other service. Its only way out is the `occtoo` functions.
+- **Your token never enters the sandbox.** The sandbox gets a random run id instead. When the code calls `occtoo.graphql`, the MCP server swaps that id for your own token and calls the API on your behalf.
+- **Your own permissions.** The API decides what you may read or change, exactly as it does in Studio or a direct API call. The MCP server adds no extra rights.
 
 ## Before you begin
 
 You will need:
 
-1. **Studio access** to the tenant you want to connect, with a role that covers the work you intend to do. The session acts with your Studio permissions.
-2. **Your tenant safename**, which identifies the tenant you want to connect to.
-3. **An MCP-capable client** — for example Claude Desktop, an MCP-enabled IDE, or a custom agent built on an MCP SDK.
+1. **Studio access** to the tenant you want to connect, with a role that covers the work you intend to do. The session acts with your Studio permissions. To see `search` and `execute`, your role needs read access to MCP tools. To run mutations, it also needs write access.
+2. **An MCP-capable client** — for example Claude, ChatGPT, Claude Code, Cursor, VS Code, or a custom agent built on an MCP SDK.
 
-## Set up
+## Connect
 
-### 1. Configure your client
+### Server URL
 
-In your MCP client, add the Occtoo server and set its URL to `https://mcp.occtoo.com/{safename}/mcp`, replacing `{safename}` with your tenant safename. For example, a tenant with the safename `contoso-retail` connects to:
+Use this URL in your client:
 
 ```text
-https://mcp.occtoo.com/contoso-retail/mcp
+https://mcp.occtoo.com/mcp
 ```
 
-To access the tenant safename, log into the Studio, and access it by clicking the name of the tenant in the top right corner.
+The server picks the tenant from your login. If you have access to more than one tenant, you can pin the connection to one by adding its safename to the URL:
 
-![An image from the static](/images/get-started/view-environment-safename-2-971f4a73850b15a5136ee5311b3ebf4e.png)
+```text
+https://mcp.occtoo.com/{safename}/mcp
+```
 
-Most clients read a JSON config; the shape varies by client, but the URL is the same:
+For example, a tenant with the safename `contoso-retail` connects to `https://mcp.occtoo.com/contoso-retail/mcp`. If you sign in to a different tenant than the one in the URL, the server refuses the connection instead of acting on the wrong tenant.
 
-```json
-{
-  "mcpServers": {
-    "occtoo": {
-      "url": "https://mcp.occtoo.com/{safename}/mcp"
+To find the tenant safename, log into Studio and click the name of the tenant in the top right corner.
+
+![The tenant safename in Studio](/images/get-started/view-environment-safename-2-971f4a73850b15a5136ee5311b3ebf4e.png)
+
+### Set up your client
+
+<Tabs>
+  <Tab title="Claude">
+    1. Open **Settings → Connectors** and click **Add custom connector**.
+    2. Enter a name, such as `Occtoo`, and the server URL `https://mcp.occtoo.com/mcp`.
+    3. Click **Connect** and log into Studio when asked.
+  </Tab>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --transport http occtoo https://mcp.occtoo.com/mcp
+    ```
+
+    Then run `/mcp` in Claude Code and pick `occtoo` to log in.
+  </Tab>
+  <Tab title="Cursor">
+    Add the server to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in a project:
+
+    ```json
+    {
+      "mcpServers": {
+        "occtoo": {
+          "url": "https://mcp.occtoo.com/mcp"
+        }
+      }
     }
-  }
-}
-```
+    ```
+  </Tab>
+  <Tab title="VS Code">
+    Add the server to `.vscode/mcp.json` in your workspace:
 
-### 2. Authenticate
+    ```json
+    {
+      "servers": {
+        "occtoo": {
+          "type": "http",
+          "url": "https://mcp.occtoo.com/mcp"
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
 
-The first time the client connects, the server starts an authentication flow that asks you to log into Studio. Complete the login in the browser window the client opens; once you have signed in, the session is authorized to act on your tenant. No API key or secret is configured in the client — authorization comes from your Studio login.
+Other clients work the same way: add a remote (HTTP) MCP server with the URL above.
 
-### 3. Discover the tools
+### Authenticate
 
-On connection, the server advertises its available tools via the standard MCP tools listing. Ask your client to list tools (or inspect the listing programmatically) to see the exact tool names and parameter schemas for the version you are connected to. This listing — not this page — is the source of truth for what is callable right now.
+The first time the client connects, the server starts a login flow. Log into Studio in the browser window the client opens. Once you have signed in, the session can act on your tenant. You don't put any key or secret in the client.
 
-## Tool reference
+For unattended agents, you have two other options:
 
-The tools below are grouped by what they do. Read-only tools are safe to call freely; **write** tools (marked) create, change, or delete configuration and data, so confirm intent before calling them.
+- **Application token.** Create an [application](/guides/studio/settings/applications) with the MCP tools capability and send its access token as a bearer token in the `Authorization` header.
+- **API key.** Send an organization API key in the `x-api-key` header to `https://mcp.occtoo.com/mcp`. The safename URL doesn't accept API keys. With an API key, `search` and `execute` are the only tools that reach tenant data.
 
-Many write operations follow a **draft → create** pattern. The `draft_*` tools are read-only: they take your inputs, normalize them, and return a pre-filled review form for a human to confirm, then submit to the matching `create_*` tool. Prefer the `draft_*` tool when a person is in the loop; call `create_*` directly only for scripted or unattended flows.
+## What changed for users of the old tools
 
-### Discovery
+Before code mode, the server pointed assistants at a large set of narrow tools, such as `list_configuration`, `search_entries`, `import_data`, and `why_not_published`, plus a separate `draft_*` tool for each kind of item.
+
+Now the server tells assistants to use `search`, `execute`, and `draft` for everything. For you, this means:
+
+- **Ask the same questions as before.** You don't need to name tools. The assistant finds the right queries itself.
+- **One `draft` tool instead of six.** `draft` replaces `draft_data_source`, `draft_card_definition`, `draft_segment`, `draft_destination`, `draft_api_version`, and `draft_endpoint`. It shows the same review forms.
+- **The older tools still work.** They are still in the tools listing, so scripts and saved prompts that call them by name keep working. For new work, use the three code mode tools.
+- **Your permissions don't change.** Code mode uses the same login and the same Studio permissions.
+
+<Accordion title="Older tools reference">
+The older tools are grouped below by what they do. Read-only tools are safe to call freely. **Write** tools (marked) create, change, or delete configuration and data, so confirm intent before calling them.
+
+Many write operations follow a **draft → create** pattern. The `draft_*` tools are read-only: they return a prefilled review form, which submits to the matching `create_*` tool. Prefer `draft` when a person is in the loop. Call `create_*` directly only for scripted or unattended flows.
+
+**Discovery**
 
 | Tool | Description |
 | --- | --- |
 | `whoami` | Returns the authenticated principal — Occtoo tenant, Kinde organization, and the authentication method used. |
 | `list_configuration` | Compact skeleton of the tenant: data sources, card definitions, segment definitions, destinations, endpoints, and their links. First-stop discovery tool; pass a focus id to scope to a subgraph on large tenants. |
 
-### Data sources and schema
+**Data sources and schema**
 
 | Tool | Description |
 | --- | --- |
@@ -98,7 +247,7 @@ Many write operations follow a **draft → create** pattern. The `draft_*` tools
 | `update_data_source` | _(write)_ Update a source's metadata (name, description, relations, languages). Patch semantics; does not change the property schema. |
 | `upsert_data_source_properties` | _(write)_ Create or update properties on an existing source. Changing a type or delimiter on a populated property triggers a reindex. |
 
-### Entries and history
+**Entries and history**
 
 | Tool | Description |
 | --- | --- |
@@ -109,7 +258,7 @@ Many write operations follow a **draft → create** pattern. The `draft_*` tools
 | `query_changelog` | Search a source's changelog by entry id, property, date range, or change type. Good for "when was X last updated?" / "what changed since Y?". |
 | `trace_entry_lifecycle` | Trace one entry across ingest → index → cards → destination, with timestamped history. First stop when an update looks stuck or missing downstream. |
 
-### Cards, relations, and tags
+**Cards, relations, and tags**
 
 | Tool | Description |
 | --- | --- |
@@ -123,7 +272,7 @@ Many write operations follow a **draft → create** pattern. The `draft_*` tools
 | `activate_card_definition` | _(write)_ Activate a card definition so it can be used (e.g. in relations and destinations). |
 | `create_relation_definition` | _(write)_ Create a relation between two Active card definitions, matching a source property against a target property. |
 
-### Segments
+**Segments**
 
 | Tool | Description |
 | --- | --- |
@@ -132,7 +281,7 @@ Many write operations follow a **draft → create** pattern. The `draft_*` tools
 | `create_segment` | _(write)_ Create a segment. |
 | `update_segment` | _(write)_ Update an existing segment. |
 
-### Destinations, API versions, and endpoints
+**Destinations, API versions, and endpoints**
 
 | Tool | Description |
 | --- | --- |
@@ -152,23 +301,22 @@ Many write operations follow a **draft → create** pattern. The `draft_*` tools
 | `queue_endpoint_segment_change` | _(write)_ Stage a segment-filter change on an endpoint. Use this for Scheduled segments, which can't be attached directly via `update_endpoint`. |
 | `delete_queued_endpoint_segment_changes` | _(write)_ Cancel pending queued segment-filter changes by id before they are applied. |
 
-### Metrics
+**Metrics**
 
 | Tool | Description |
 | --- | --- |
 | `list_metrics` | List the distinct metric names emitted for the tenant, with first/last timestamps. Call before `get_metrics`. |
 | `get_metrics` | Query a metric with optional time bucketing, tag grouping, and tag-equality filters. |
-
-<Note>
-  This catalogue reflects the tools available at time of writing. The server's own tools listing is always authoritative for the exact tools, names, and parameters available to you.
-</Note>
+</Accordion>
 
 ## How an agent should use it
 
 The same discipline that applies to the Ingest and Destination APIs applies through MCP:
 
-- **Discover before acting.** List tools and read their schemas first. Inspect a source's properties before importing into it, so your payload matches the expected keys.
-- **Read, then write, then verify.** After an import, query the affected entries back to confirm they landed rather than assuming success. Use the entry-lifecycle tools to check how a record propagated.
+- **Search before you execute.** Look up the fields and arguments with `search` first, so the query is valid the first time.
+- **Return only what you need.** Page, filter, and count inside `execute`, and return a small result. Large results are refused.
+- **Read, then write, then verify.** After a change, query the affected data back to confirm it landed rather than assuming success.
+- **Prefer `draft` when a person is in the loop.** It lets them review a change before it happens.
 - **Respect ingest rules.** Imports go through the same validation as the Ingest API — strict key and character rules, and whole-payload rejection on any violation. Validate before sending.
 - **Scope tightly.** The session acts with your Studio permissions, so sign in with an account that has the narrowest role that gets the job done.
-- **Keep changes small and reversible.** Prefer incremental imports you can verify over large blind writes.
+- **Keep changes small and reversible.** Prefer incremental changes you can verify over large blind writes.
