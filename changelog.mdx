@@ -4,7 +4,7 @@ description: "New features, improvements, and fixes across the Occtoo platform"
 rss: true
 ---
 
-<Update label="December 2026" tags={["CLI","MCP"]} description="Occtoo CLI and MCP code mode">
+<Update label="December 2026" tags={["CLI","MCP","Studio","Segments","Events"]} description="Occtoo CLI and MCP code mode">
   ## Occtoo CLI
 
   Work with Occtoo from your terminal, scripts and CI with the new `occtoo` command. Sign in through the browser with `occtoo auth login`, or set an application or API key in environment variables for CI. Every command prints a table for people and JSON with `--output json`, and takes JSON input instead of prompts when it runs in a script.
@@ -16,6 +16,14 @@ rss: true
   The Occtoo MCP server now gives your assistant three tools instead of dozens: `search` finds what it needs in the GraphQL schema, `execute` runs a short JavaScript function that calls the GraphQL API and returns only the answer, and `draft` prepares a data source, card definition, segment, destination, API version, or endpoint for you to review.
 
   The code runs in an isolated sandbox with no network access, using your own permissions. Your token never enters the sandbox. The older tools still work, so existing scripts keep running. See [Occtoo MCP server](/get-started/occtoo-mcp).
+
+  ## Clear a segment's start date
+
+  Clear a segment's start date with the **×** in the date field, just like the end date, in **New segment** and when you edit segment details. Clearing the start date of a **Scheduled** segment and saving starts it right away. See [Schedule a segment](/guides/studio/segments/schedule-a-segment).
+
+  ## Managed tag events in the event filter
+
+  The event filter in Studio now offers the six managed tag event types: list creation, update and deletion, plus value addition, update and deletion. Narrow them with `managedTagId`, a searchable dropdown that lists managed tag lists by name and saves the list's ID. See [Build the event filter](/guides/studio/events/event-filter).
 </Update>
 
 <Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]} description="Entry expiration, status page, managed tag events and live destination changes">
