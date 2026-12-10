@@ -16,7 +16,7 @@ https://api.occtoo.com
     Call `POST /v1/assets/{dataSourceId}` with one item per file. Each item has an entry key. The response returns a signed upload link per entry key.
   </Step>
   <Step title="Upload the files">
-    Send each file with `PUT` to its upload link. The file goes straight to Azure Blob Storage and does not pass through Occtoo.
+    Send each file with `PUT` to its upload link, with no extra headers. The file goes straight to storage and does not pass through the Occtoo API.
   </Step>
   <Step title="Confirm the uploads">
     Call `POST /v1/assets/{dataSourceId}/complete` with the entry keys. Occtoo then creates the files.
