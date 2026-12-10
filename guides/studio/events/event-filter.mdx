@@ -3,7 +3,7 @@ title: "Build the event filter"
 description: "Choose event types, narrow them with conditions, and read the expression Studio compiles from your choices."
 ---
 
-The filter decides which events reach the subscription. It has two parts: the **event types** you want, and optional **conditions** that narrow those types to one source, card, segment, destination or user.
+The filter decides which events reach the subscription. It has two parts: the **event types** you want, and optional **conditions** that narrow those types to one source, card, segment, destination, user or managed tag list.
 
 ![The event filter in the subscription dialog](/images/guides/studio/events/event-filter.png)
 
@@ -33,10 +33,11 @@ Click **Add condition**, choose a property, and select one or more values in its
 | `destination_entry.*` | `destinationId`, `endpoint`, `endpointId`, `apiVersionId`, `apiVersion` |
 | `endpoint.*` | `destinationId`, `endpointId`, `apiVersionId`, `apiVersion` |
 | `user.*` | `userId` |
+| `managed_tag_list.*`, `managed_tag_value.*` | `managedTagId` |
 
 Select several families and the list offers the union of their properties.
 
-Only `subject` uses text input. All other properties offer available values from your environment. The `endpoint` dropdown saves endpoint safe names, and `apiVersion` saves version numbers as strings. Repeated safe names or version numbers appear once. Identifier properties such as `endpointId` and `apiVersionId` save the selected resource IDs.
+Only `subject` uses text input. All other properties offer available values from your environment. The `endpoint` dropdown saves endpoint safe names, and `apiVersion` saves version numbers as strings. Repeated safe names or version numbers appear once. Identifier properties such as `endpointId` and `apiVersionId` save the selected resource IDs. `managedTagId` offers managed tag lists by name and saves the list's ID.
 
 For destination-entry events, `endpoint` is the endpoint's safe name, such as `products`. Pair it with `destinationId` to match that safe name within one destination. Leave out `apiVersion` and `apiVersionId` if you want to match across API versions. Use `endpointId` for a specific endpoint identifier. The `endpoint.*` lifecycle events do not support safe-name filtering.
 
