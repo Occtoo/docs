@@ -16,7 +16,7 @@ https://api.occtoo.com
     Call `POST /v1/image-conversions` with the original's `filename`. The response returns an `id` and a signed `uploadUrl`.
   </Step>
   <Step title="Upload the original">
-    Send the file with `PUT` to `uploadUrl` and the header `x-ms-blob-type: BlockBlob`. The file goes straight to Azure Blob Storage.
+    Send the file with `PUT` to `uploadUrl` and the header `x-ms-blob-type: BlockBlob`. The file goes straight to Azure Blob Storage. It must be smaller than 2 GiB.
   </Step>
   <Step title="Queue the conversion">
     Call `POST /v1/image-conversions/{id}/convert` with `parameters`, or with the `id` of a preset as `preset`. The response returns a job, and the `Location` header holds its URL.
@@ -27,6 +27,8 @@ https://api.occtoo.com
 </Steps>
 
 Upload links and download links are valid for 1 hour. Occtoo deletes originals and converted images after one day.
+
+You can convert images, videos, PDFs, and office documents (docx, xlsx, pptx, odt, ods, odp). A video is converted from its middle keyframe, a PDF from its first page, and an office document from the preview image saved in the file. Any other original, and an office document without a preview, ends the job as `Failed`.
 
 ## Conversion parameters
 
@@ -45,7 +47,8 @@ Upload links and download links are valid for 1 hour. Occtoo deletes originals a
 A preset saves `parameters` under an `id`, so you can convert with `preset` instead of sending the parameters each time. Manage presets under `/v1/conversion-presets`.
 
 - `id` starts with a lowercase letter and can contain lowercase letters, digits, `_`, and `-`, up to 64 characters. You cannot change it.
-- `version` starts at 1 and goes up by one when `parameters` change.
+- `description` is optional free text of up to 500 characters. Leaving it out when you replace a preset clears it.
+- `version` starts at 1 and goes up by one when `parameters` change. A change to only `displayName` or `description` keeps it.
 - You cannot delete a preset that a card definition uses. The request returns `409`.
 
 ## Authentication

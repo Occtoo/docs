@@ -2,7 +2,7 @@
   "openapi": "3.2.0",
   "info": {
     "title": "Assets API",
-    "description": "Upload files into an Occtoo data source. Tenant identity comes from the credential, never from the route or request body.\n\n## The upload flow\n\n1. `POST /v1/assets/<dataSourceId>` registers the assets and returns a signed upload link per entry key.\n2. `PUT` each file to its link. The bytes go straight to Azure Blob Storage and never pass through Occtoo.\n3. `POST /v1/assets/<dataSourceId>/complete` confirms the uploads and creates the files.\n\nEverything is keyed by entry key. `GET` reads asset state, `DELETE` removes assets and the files behind them, `PUT` creates assets or replaces their files, and `/uploadLinks` re-signs a link that expired before the `PUT` happened.\n\n## Authentication and access\n\nSelect **Authorize** to reuse the existing Occtoo browser session, provide a tenant-scoped bearer token, or send an organization API key through `x-api-key`. Every operation accepts any one of `write:media`, `write:sources` or the established `import-datasource` permission.\n\n## Batch ceilings\n\n- 100 assets per initialize call.\n- 25 assets per `PUT` call.\n- 50 assets per `/uploadLinks`, `/complete`, `GET` and `DELETE` call.\n- Entry keys must be unique within a request, compared case-insensitively, and allow letters, digits, `_` and `-`.\n\n## Responses\n\nSuccessful responses return resource data directly. `DELETE` answers `204` with no body. The batch operations answer `200` with the keys that succeeded and a `failed` map of entry key to reason, so one bad asset doesn't sink the call.\n\nErrors use ProblemDetails (RFC 9457) with the `application/problem+json` content type. A `400` carries per-property failures under `errors`. Retry `429` and transient `5xx` responses with bounded exponential backoff, honouring `Retry-After` where present.\n\nMachine-readable contract: [OpenAPI](https://api.occtoo.com/openapi/assets.json)",
+    "description": "Upload files into an Occtoo Media data source. Tenant identity comes from the credential, never from the route or request body.\n\n## The upload flow\n\n1. `POST /v1/assets/<dataSourceId>` registers the assets and returns a signed upload link per entry key.\n2. `PUT` each file to its link. The bytes go straight to Azure Blob Storage and never pass through Occtoo.\n3. `POST /v1/assets/<dataSourceId>/complete` confirms the uploads and creates the files.\n\nEverything is keyed by entry key. `GET` reads asset state, `DELETE` removes assets and the files behind them, `PUT` creates assets or replaces their files, and `/uploadLinks` re-signs a link that expired before the `PUT` happened.\n\nUpload links are valid for 2 hours. An upload that isn't completed within 12 hours of initialize or `PUT` is settled by an hourly check. A new asset becomes `Failed`, and a replace goes back to `Completed` on its current file.\n\n## Authentication and access\n\nSelect **Authorize** to reuse the existing Occtoo browser session, provide a tenant-scoped bearer token, or send an organization API key through `x-api-key`. Every operation accepts any one of `write:media`, `write:sources` or the established `import-datasource` permission.\n\n## Batch ceilings\n\n- 100 assets per initialize call.\n- 25 assets per `PUT` call.\n- 50 assets per `/uploadLinks`, `/complete`, `GET` and `DELETE` call.\n- Entry keys must be unique within a request, compared case-insensitively, and allow letters, digits, `_` and `-`.\n- A filename is at most 200 characters, contains no `/`, `\\` or control characters, doesn't start or end with a space or `.`, and doesn't contain `..`.\n\n## Responses\n\nSuccessful responses return resource data directly. `DELETE` answers `204` with no body. The batch operations answer `200` with the keys that succeeded and a `failed` map of entry key to reason, so one bad asset doesn't sink the call.\n\nErrors use ProblemDetails (RFC 9457) with the `application/problem+json` content type. A `400` carries per-property failures under `errors`. Retry `429` and transient `5xx` responses with bounded exponential backoff, honouring `Retry-After` where present.\n\nMachine-readable contract: [OpenAPI](https://api.occtoo.com/openapi/assets.json)",
     "version": "1.0.0",
     "summary": "Upload files into a data source and read the state of what was uploaded."
   },
@@ -19,13 +19,13 @@
           "Assets"
         ],
         "summary": "Initialize assets and get links to upload them to",
-        "description": "Registers assets against the data source and returns one signed upload link per entry key. At most 100 assets per call. An entry key that already has an asset fails the whole call with `409` — use `PUT` to create or replace.\n\n`PUT` the file bytes to the link. They go straight to Azure Blob Storage and never pass through Occtoo, so no Occtoo request-size ceiling applies to the upload. Call `/complete` once the `PUT` returns.\n\nAn entry key that couldn't be initialized comes back under `failed` with the reason; the rest of the batch still succeeds. Links expire — use `/uploadLinks` to sign an entry key that was already initialized.\n\n`folderId` places the new assets in that folder of the data source; omit it to use the data source's root folder. List the folders with `GET /v1/sources/{sourceId}/folders` on the Configuration API; the `id` it returns is the value `folderId` takes.\n\n## Properties\n\nAn asset can carry `properties`, the same rows typed source ingest takes: one `{ \"id\", \"value\" }` per property, and for a localized property one per language with `\"language\"` set. Each value is plain JSON, read as the type the property is configured with:\n\n| Property type | JSON value |\n|---|---|\n| Text, or no type | string |\n| Integer | whole number in the 64-bit range |\n| Decimal | number |\n| Boolean | `true` or `false` |\n| Timestamp | ISO-8601 string with an offset, or an RFC 1123 string, stored as sent |\n| List | array of strings |\n| LocalizedText | string, with `language` |\n| LocalizedList | array of strings, with `language` |\n\n`null` clears the value, for a localized property in that row's language. Initialize always creates the entry, so a `null` leaves it empty.\n\n- Each property must already exist on the data source. Create it before initializing an asset that uses it. List elements can't contain the property's delimiter.\n- Property ids are matched case-insensitively and can't start with the reserved `occtoosys` prefix. A property can appear once per language.\n- Language codes are 2–10 characters.\n\nA property that breaks these rules fails the whole call before anything is written. The `400` lists every failure under `assets[<index>].properties[<index>]`.",
+        "description": "Registers assets against the data source and returns one signed upload link per entry key. At most 100 assets per call. An entry key that already has an asset fails the whole call with `409` — use `PUT` to create or replace.\n\n`PUT` the file bytes to the link. They go straight to Azure Blob Storage and never pass through Occtoo, so no Occtoo request-size ceiling applies to the upload. Call `/complete` once the `PUT` returns.\n\nA `filename` is at most 200 characters, contains no `/`, `\\` or control characters, doesn't start or end with a space or `.`, and doesn't contain `..`.\n\nAn entry key that couldn't be initialized comes back under `failed` with the reason; the rest of the batch still succeeds. Links are valid for 2 hours. Use `/uploadLinks` to sign a fresh one for an entry key that was already initialized. An asset that isn't completed within 12 hours becomes `Failed`. An hourly check settles it, so this can take up to an hour longer. Send `PUT` to try again.\n\n`folderId` places the new assets in that folder of the data source; omit it to use the data source's root folder. List the folders with `GET /v1/sources/{sourceId}/folders` on the Configuration API; the `id` it returns is the value `folderId` takes.\n\n## Properties\n\nAn asset can carry `properties`, the same rows typed source ingest takes: one `{ \"id\", \"value\" }` per property, and for a localized property one per language with `\"language\"` set. Each value is plain JSON, read as the type the property is configured with:\n\n| Property type | JSON value |\n|---|---|\n| Text, or no type | string |\n| Integer | whole number in the 64-bit range |\n| Decimal | number |\n| Boolean | `true` or `false` |\n| Timestamp | ISO-8601 string with an offset, or an RFC 1123 string, stored as sent |\n| List | array of strings |\n| LocalizedText | string, with `language` |\n| LocalizedList | array of strings, with `language` |\n\n`null` clears the value, for a localized property in that row's language. Initialize always creates the entry, so a `null` leaves it empty.\n\n- Each property must already exist on the data source. Create it before initializing an asset that uses it. List elements can't contain the property's delimiter.\n- Property ids are matched case-insensitively and can't start with the reserved `occtoosys` prefix. A property can appear once per language.\n- Language codes are 2–10 characters.\n\nA property that breaks these rules fails the whole call before anything is written. The `400` lists every failure under `assets[<index>].properties[<index>]`.",
         "operationId": "initializeAssets",
         "parameters": [
           {
             "name": "dataSourceId",
             "in": "path",
-            "description": "Stable customer-facing source id within the authenticated tenant.",
+            "description": "Id of a Media data source in the authenticated tenant. Initialize, `PUT` and `DELETE` answer `400` for a data source of another type and `409` for one that doesn't exist or is being purged.",
             "required": true,
             "schema": {
               "minLength": 1,
@@ -130,7 +130,7 @@
                           "expiresAt": "2026-09-25T13:30:00+00:00"
                         }
                       },
-                      "failed": {}
+                      "failed": { }
                     }
                   }
                 }
@@ -219,13 +219,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -240,13 +240,13 @@
           "Assets"
         ],
         "summary": "Create assets or replace their files, and get links to upload them to",
-        "description": "Creates assets or replaces the files behind them, and returns one signed upload link per entry key. At most 25 assets per call. The request is the same as initialize's; sending it twice ends in the same state.\n\n| Entry key | What happens |\n|---|---|\n| No asset yet | Created the same way initialize creates it, in `folderId` or the data source's root folder. |\n| Asset with a file | The file is deleted before the call returns. The entry goes back to `Initialized`, file details cleared, folder and other properties kept. |\n| Asset still waiting for its upload | Nothing to delete. Entry reset the same way. |\n\n`properties` follow initialize's rules: on an existing asset, a sent property is set, `null` clears it (for a localized property, that row's language), and an omitted property keeps its value.\n\nEverything is checked before any file is deleted: properties, data source, and `folderId`, validated even when no key gets created. One bad asset fails the whole call. `PUT` the new bytes to each link and call `/complete`, as after initializing.",
+        "description": "Creates assets or replaces the files behind them, and returns one signed upload link per entry key. At most 25 assets per call. The request is the same as initialize's; sending it twice ends in the same state.\n\n| Entry key | What happens |\n|---|---|\n| No asset yet | Created the same way initialize creates it, in `folderId` or the data source's root folder. |\n| Asset with a file | The entry goes back to `Initialized` and keeps its current file. Folder and other properties are kept. |\n| Asset still waiting for its upload | `PUT` still sets the properties you send. The returned link targets the same file as before. |\n\nOn an asset that has a file, the current file stays as it is until the entry switches to the replacement: `publicUrl`, thumbnail, MIME type, size, dimensions and upload time are unchanged, and card definitions and destinations keep serving it. The upload link is for a new file. `/complete` returns the new file's `publicUrl` right away, but the entry switches to the new file a moment later, so a `GET` straight after `/complete` can still show the old file and `Initialized`. The previous file is deleted after the switch. Every replace gives the asset a new `publicUrl`. Sending `PUT` again before completing returns the same link. `PUT` answers `409` when the previous replace of an entry key was completed but the entry hasn't switched to the new file yet. The response names those entry keys. Nothing in the request is applied then: no asset is created, changed or signed, so send the same request again after a few seconds.\n\nThe link is valid for 2 hours. If an asset isn't completed within 12 hours of the `PUT`, an hourly check settles it, so up to an hour later a replace goes back to `Completed` on its current file and a new asset becomes `Failed`. Send `PUT` again to retry. On a replace, it signs the same new file.\n\n`properties` follow initialize's rules: on an existing asset, a sent property is set, `null` clears it (for a localized property, that row's language), and an omitted property keeps its value.\n\nEverything is checked before anything is written: properties, data source, and `folderId`, validated even when no key gets created. One bad asset fails the whole call. Then upload the new bytes to each link and call `/complete`, the same way you would after initializing an upload.",
         "operationId": "putAssets",
         "parameters": [
           {
             "name": "dataSourceId",
             "in": "path",
-            "description": "Stable customer-facing source id within the authenticated tenant.",
+            "description": "Id of a Media data source in the authenticated tenant. Initialize, `PUT` and `DELETE` answer `400` for a data source of another type and `409` for one that doesn't exist or is being purged.",
             "required": true,
             "schema": {
               "minLength": 1,
@@ -316,7 +316,7 @@
                           "expiresAt": "2026-09-25T13:30:00+00:00"
                         }
                       },
-                      "failed": {}
+                      "failed": { }
                     }
                   }
                 }
@@ -405,13 +405,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -426,13 +426,13 @@
           "Assets"
         ],
         "summary": "Read the state of initialized assets",
-        "description": "Reads the state of initialized assets. At most 50 entry keys per call.\n\nAn entry key with no initialized asset is absent from the response. `Initialized` covers the whole window between initializing and the bytes being accounted for — the `PUT` goes straight to storage, so nothing in between is observable here.",
+        "description": "Reads the state of initialized assets. At most 50 entry keys per call.\n\nAn entry key with no initialized asset is absent from the response. `Initialized` covers the whole window between initializing and the bytes being accounted for — the `PUT` goes straight to storage, so nothing in between is observable here. During a replace, the asset reads `Initialized` with the current file's details until the entry switches to the new file, a moment after `/complete` returns. An asset that isn't completed within 12 hours of initialize or `PUT` is settled by an hourly check. A replace reads `Completed` with its current file again, and a new asset with no file reads `Failed`.",
         "operationId": "listAssets",
         "parameters": [
           {
             "name": "dataSourceId",
             "in": "path",
-            "description": "Stable customer-facing source id within the authenticated tenant.",
+            "description": "Id of a Media data source in the authenticated tenant. Initialize, `PUT` and `DELETE` answer `400` for a data source of another type and `409` for one that doesn't exist or is being purged.",
             "required": true,
             "schema": {
               "minLength": 1,
@@ -572,13 +572,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -599,7 +599,7 @@
           {
             "name": "dataSourceId",
             "in": "path",
-            "description": "Stable customer-facing source id within the authenticated tenant.",
+            "description": "Id of a Media data source in the authenticated tenant. Initialize, `PUT` and `DELETE` answer `400` for a data source of another type and `409` for one that doesn't exist or is being purged.",
             "required": true,
             "schema": {
               "minLength": 1,
@@ -708,13 +708,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -731,13 +731,13 @@
           "Assets"
         ],
         "summary": "Get fresh upload links for assets that are already initialized",
-        "description": "Signs a fresh upload link for already-initialized assets, for a caller whose link expired or never arrived. At most 50 assets per call.\n\nAn entry key that was never initialized, or that's already completed, comes back under `failed`. Use `PUT` to replace a completed file.",
+        "description": "Signs a fresh upload link, valid for 2 hours, for already-initialized assets, for a caller whose link expired or never arrived. At most 50 assets per call.\n\nFor an asset being replaced, it signs the same new file as `PUT` did. An entry key that was never initialized (missing), or that's already completed, comes back under `failed`. Use `PUT` to replace a completed file. A replace that wasn't completed within 12 hours goes back to `Completed`, so it's refused here as already completed. Send `PUT` again, which signs the same new file.",
         "operationId": "createAssetUploadLinks",
         "parameters": [
           {
             "name": "dataSourceId",
             "in": "path",
-            "description": "Stable customer-facing source id within the authenticated tenant.",
+            "description": "Id of a Media data source in the authenticated tenant. Initialize, `PUT` and `DELETE` answer `400` for a data source of another type and `409` for one that doesn't exist or is being purged.",
             "required": true,
             "schema": {
               "minLength": 1,
@@ -879,13 +879,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -902,13 +902,13 @@
           "Assets"
         ],
         "summary": "Confirm asset uploads and create the files",
-        "description": "Confirms the uploads and creates the files. At most 50 assets per call.\n\nOcctoo reads each blob back, creates the media file and updates the data source entry behind the entry key. Each asset must carry the same filename it was initialized under — a different name points at a blob that doesn't exist, and that entry key comes back under `failed`.",
+        "description": "Confirms the uploads and creates the files. At most 50 assets per call.\n\nOcctoo reads each blob back, creates the media file and updates the data source entry behind the entry key. Each asset must carry the same filename it was initialized under — a different name points at a blob that doesn't exist, and that entry key comes back under `failed`.\n\nCompleting an asset that's already completed completes the replacement uploaded to the link `PUT` gave it; if nothing was uploaded, it returns the current file. Completing twice is safe, including before the entry has switched to a replacement file. This also works after an unfinished replace went back to `Completed`: a replacement uploaded before its link expired can still be completed.",
         "operationId": "completeAssets",
         "parameters": [
           {
             "name": "dataSourceId",
             "in": "path",
-            "description": "Stable customer-facing source id within the authenticated tenant.",
+            "description": "Id of a Media data source in the authenticated tenant. Initialize, `PUT` and `DELETE` answer `400` for a data source of another type and `409` for one that doesn't exist or is being purged.",
             "required": true,
             "schema": {
               "minLength": 1,
@@ -963,7 +963,7 @@
                           "height": 800
                         }
                       },
-                      "failed": {}
+                      "failed": { }
                     }
                   }
                 }
@@ -1052,13 +1052,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -1339,7 +1339,7 @@
           }
         }
       },
-      "JsonElement": {},
+      "JsonElement": { },
       "NewAsset": {
         "required": [
           "entryKey",

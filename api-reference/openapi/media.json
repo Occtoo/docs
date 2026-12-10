@@ -2,7 +2,7 @@
   "openapi": "3.2.0",
   "info": {
     "title": "Media API",
-    "description": "Convert images on demand and manage the tenant's conversion presets. The tenant comes from the credential, never from the route or request body.\n\n## The conversion flow\n\n1. `POST /v1/image-conversions` with the original's `filename` returns an `id` and a signed `uploadUrl`.\n2. `PUT` the original to `uploadUrl` with the header `x-ms-blob-type: BlockBlob`. The bytes go straight to Azure Blob Storage and never pass through Occtoo.\n3. `POST /v1/image-conversions/<id>/convert` with the conversion `parameters`, or with a `preset` (see [Conversion presets](#conversion-presets)), queues the conversion and returns a job. The `Location` header holds its URL.\n4. `GET /v1/image-conversions/jobs/<jobId>` every 1–2 seconds until `status` is `Completed`, with a signed `result.url` to download the converted image, or `Failed`, with an `error` that says why. A queued job waits behind other conversions, so how long that takes depends on how much is queued.\n\nThe upload link is valid for 1 hour. Each read of a completed job signs a download link valid for 1 hour from that read. Originals and converted images are deleted after a day. Converting after that answers `404`, and so does reading the completed job.\n\n## Parameters\n\n| Field | Rule |\n|---|---|\n| `mode` | `Fit` scales the image to fit inside the canvas, keeping its proportions, so one side can come out shorter. `FillBackground` fits it inside the canvas minus the padding and fills the rest with `background`. `Crop` fills the canvas and crops from the centre. `Auto` crops when the image and canvas share an orientation and fits otherwise. |\n| `targetSize` | The canvas's longer side in pixels, from 1 to 8000. |\n| `aspectRatio` | The canvas as `width:height`, each side a whole number from 1 to 100, for example `1:1` or `4:3`. |\n| `paddingPercent` | Padding on each side as a percentage of `targetSize`, from 0 to 49. Required with `FillBackground` and not allowed with any other mode. The canvas minus the padding on both sides must be at least 1 px. |\n| `background` | Optional. The colour behind transparent areas and padding, as six hex digits without `#`, for example `FFFFFF`. |\n| `outputFormat` | `Jpg`, `Png` or `Webp`. |\n| `quality` | From 1 to 100. |\n\n`mode` and `outputFormat` are case-insensitive strings; numbers aren't accepted.\n\n## Conversion presets\n\nA preset stores `parameters` under an `id` so you can reuse them by name. `/v1/conversion-presets` lists, gets, creates, replaces and deletes presets. To convert with a preset, send its `id` as `preset` to the convert endpoint in place of `parameters`. The conversion uses the preset's current `parameters`.\n\n- `id`: a lower-case letter, then lower-case letters, digits, `_` or `-`, at most 64 characters. It can't be changed.\n- `displayName`: 2–50 printable ASCII characters, with no leading or trailing space.\n- `parameters`: the same fields and rules as above. An unset `paddingPercent` or `background` is returned as `null`.\n- `version`: 1 when created. Goes up by one when `parameters` change or a deleted preset is created again. Changing only `displayName` keeps it.\n\nThe list is ordered by `id` and comes back one page at a time as `items`, `after` and `totalCount`. `limit` sets the page size, from 1 to 200, default 50. Pass a page's `after` as the `after` parameter to get the next page. It's `null` on the last page. `totalCount` is `null` unless you set `includeTotalCount=true`.\n\n## Authentication and access\n\nSelect **Authorize** to reuse the existing Occtoo browser session, provide a tenant-scoped bearer token, or send an organization API key through `x-api-key`. Listing and getting presets need the `read:media` permission. Creating, replacing and deleting presets, and the conversion endpoints, need `write:media`.\n\n## Responses\n\nSuccessful responses return the resource directly. Requesting a conversion and creating a preset answer `201`, converting answers `202`, deleting a preset answers `204`, and everything else answers `200`. A conversion that fails isn't an error response: reading its job answers `200` with `status` `Failed` and an `error`.\n\n| Status | When |\n|---|---|\n| `400` | An invalid `filename`; neither or both of `preset` and `parameters`, or invalid `parameters`; an original of `maxFileSize` bytes or more; an invalid preset `id`, `displayName` or `parameters`; a list `limit` out of range, an `after` the list didn't return, or a `before` or `offset` parameter. |\n| `401` | No credential, or an invalid one. |\n| `403` | A credential without the operation's permission. |\n| `404` | An unknown `id`, another tenant's `id`, nothing uploaded yet, or an original that was already deleted; an unknown or deleted preset; an unknown job, or a completed job whose result is no longer kept. |\n| `409` | Creating a preset whose `id` is in use; deleting a preset whose conversion property a card definition binds on a source. |\n| `500` | Anything else. |\n\nErrors use ProblemDetails (RFC 9457) with the `application/problem+json` content type. A validation `400` lists each invalid field under `errors`, for example `Parameters.TargetSize`, or `Preset` when a convert sends neither or both of `preset` and `parameters`. A body that isn't valid JSON, misses a required field, or has a value of the wrong type, an unknown enum name, or an `aspectRatio` or `background` in the wrong format, answers `400` without `errors`. Retry `500` with bounded exponential backoff. A convert that answered `500` may have queued the conversion anyway, so a retry can queue a second one.\n\nMachine-readable contract: [OpenAPI](https://api.occtoo.com/openapi/media.json)",
+    "description": "Convert images on demand and manage the tenant's conversion presets. The tenant comes from the credential, never from the route or request body.\n\n## The conversion flow\n\n1. `POST /v1/image-conversions` with the original's `filename` returns an `id` and a signed `uploadUrl`.\n2. `PUT` the original to `uploadUrl` with the header `x-ms-blob-type: BlockBlob`. The bytes go straight to Azure Blob Storage and never pass through Occtoo.\n3. `POST /v1/image-conversions/<id>/convert` with the conversion `parameters`, or with a `preset` (see [Conversion presets](#conversion-presets)), queues the conversion and returns a job. The `Location` header holds its URL.\n4. `GET /v1/image-conversions/jobs/<jobId>` every 1–2 seconds until `status` is `Completed`, with a signed `result.url` to download the converted image, or `Failed`, with an `error` that says why. A queued job waits behind other conversions, so how long that takes depends on how much is queued.\n\nThe upload link is valid for 1 hour. Each read of a completed job signs a download link valid for 1 hour from that read. Originals and converted images are deleted after a day. Converting after that answers `404`, and so does reading the completed job.\n\n## Parameters\n\n| Field | Rule |\n|---|---|\n| `mode` | `Fit` scales the image to fit inside the canvas, keeping its proportions, so one side can come out shorter. `FillBackground` fits it inside the canvas minus the padding and fills the rest with `background`. `Crop` fills the canvas and crops from the centre. `Auto` crops when the image and canvas share an orientation and fits otherwise. |\n| `targetSize` | The canvas's longer side in pixels, from 1 to 8000. |\n| `aspectRatio` | The canvas as `width:height`, each side a whole number from 1 to 100, for example `1:1` or `4:3`. |\n| `paddingPercent` | Padding on each side as a percentage of `targetSize`, from 0 to 49. Required with `FillBackground` and not allowed with any other mode. The canvas minus the padding on both sides must be at least 1 px. |\n| `background` | Optional. The colour behind transparent areas and padding, as six hex digits without `#`, for example `FFFFFF`. |\n| `outputFormat` | `Jpg`, `Png` or `Webp`. |\n| `quality` | From 1 to 100. |\n\n`mode` and `outputFormat` are case-insensitive strings; numbers aren't accepted.\n\n## Conversion presets\n\nA preset stores `parameters` under an `id` so you can reuse them by name. `/v1/conversion-presets` lists, gets, creates, replaces and deletes presets. To convert with a preset, send its `id` as `preset` to the convert endpoint in place of `parameters`. The conversion uses the preset's current `parameters`.\n\n- `id`: a lower-case letter, then lower-case letters, digits, `_` or `-`, at most 64 characters. It can't be changed.\n- `displayName`: 2–50 printable ASCII characters, with no leading or trailing space.\n- `description`: optional free text, at most 500 characters. Leading and trailing whitespace is trimmed, and an empty one is returned as `null`.\n- `parameters`: the same fields and rules as above. An unset `paddingPercent` or `background` is returned as `null`.\n- `version`: 1 when created. Goes up by one when `parameters` change or a deleted preset is created again. Changing only `displayName` or `description` keeps it.\n\nThe list is ordered by `id` and comes back one page at a time as `items`, `after` and `totalCount`. `limit` sets the page size, from 1 to 200, default 50. Pass a page's `after` as the `after` parameter to get the next page. It's `null` on the last page. `totalCount` is `null` unless you set `includeTotalCount=true`.\n\n## Authentication and access\n\nSelect **Authorize** to reuse the existing Occtoo browser session, provide a tenant-scoped bearer token, or send an organization API key through `x-api-key`. Listing and getting presets need the `read:media` permission. Creating, replacing and deleting presets, and the conversion endpoints, need `write:media`.\n\n## Responses\n\nSuccessful responses return the resource directly. Requesting a conversion and creating a preset answer `201`, converting answers `202`, deleting a preset answers `204`, and everything else answers `200`. A conversion that fails isn't an error response: reading its job answers `200` with `status` `Failed` and an `error`.\n\n| Status | When |\n|---|---|\n| `400` | An invalid `filename`; neither or both of `preset` and `parameters`, or invalid `parameters`; an original of `maxFileSize` bytes or more; an invalid preset `id`, `displayName`, `description` or `parameters`; a list `limit` out of range, an `after` the list didn't return, or a `before` or `offset` parameter. |\n| `401` | No credential, or an invalid one. |\n| `403` | A credential without the operation's permission. |\n| `404` | An unknown `id`, another tenant's `id`, nothing uploaded yet, or an original that was already deleted; an unknown or deleted preset; an unknown job, or a completed job whose result is no longer kept. |\n| `409` | Creating a preset whose `id` is in use; deleting a preset whose conversion property a card definition binds on a source. |\n| `500` | Anything else. |\n\nErrors use ProblemDetails (RFC 9457) with the `application/problem+json` content type. A validation `400` lists each invalid field under `errors`, for example `Parameters.TargetSize`, or `Preset` when a convert sends neither or both of `preset` and `parameters`. A body that isn't valid JSON, misses a required field, or has a value of the wrong type, an unknown enum name, or an `aspectRatio` or `background` in the wrong format, answers `400` without `errors`. Retry `500` with bounded exponential backoff. A convert that answered `500` may have queued the conversion anyway, so a retry can queue a second one.\n\nMachine-readable contract: [OpenAPI](https://api.occtoo.com/openapi/media.json)",
     "version": "1.0.0",
     "summary": "Convert images on demand and manage conversion presets (named, reusable conversion parameters)."
   },
@@ -19,7 +19,7 @@
           "Image conversions"
         ],
         "summary": "Request an image conversion and get a link to upload the original to",
-        "description": "Starts a conversion and returns a signed link to upload the original to. Nothing is stored yet.\n\n`PUT` the original's bytes to `uploadUrl` with the header `x-ms-blob-type: BlockBlob` before `uploadExpiresAt`. The bytes go straight to Azure Blob Storage and never pass through Occtoo. The original must be smaller than `maxFileSize` bytes.\n\n`filename` is required, at most 200 characters, can't contain `/`, `\\`, `..` or control characters, and can't start or end with a space or `.`. The converted image keeps its name with the output format's extension.",
+        "description": "Starts a conversion and returns a signed link to upload the original to. Nothing is stored yet.\n\n`PUT` the original's bytes to `uploadUrl` with the header `x-ms-blob-type: BlockBlob` before `uploadExpiresAt`. The bytes go straight to Azure Blob Storage and never pass through Occtoo. The original must be smaller than `maxFileSize` bytes (2 GiB).\n\n`filename` is required, at most 200 characters, can't contain `/`, `\\`, `..` or control characters, and can't start or end with a space or `.`. The converted image keeps its name with the output format's extension.",
         "operationId": "requestImageConversion",
         "requestBody": {
           "content": {
@@ -54,7 +54,7 @@
                       "id": "3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60",
                       "uploadUrl": "https://occtoomedia.blob.core.windows.net/conversion-scratch/6b1f0b3c-6f2e-4a52-9a1e-7c6f0c2f9a10/3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60/original/shoe.tif?sv=2024-11-04&se=...&sig=...",
                       "uploadExpiresAt": "2026-11-05T13:30:00+00:00",
-                      "maxFileSize": 33554432
+                      "maxFileSize": 2147483648
                     }
                   }
                 }
@@ -104,13 +104,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -124,7 +124,7 @@
           "Image conversions"
         ],
         "summary": "Queue a conversion of the uploaded original and get the job to read its result from",
-        "description": "Queues a conversion of the uploaded original with a preset or with `parameters` and returns its job. The `Location` header holds the job's URL. Read the job until `status` is `Completed` or `Failed`.\n\nSend exactly one of `preset` (the `id` of one of the tenant's presets) or `parameters`. A preset converts with its current `parameters`. Neither or both answers `400` with `errors.Preset`, and an unknown or deleted preset answers `404`.\n\nAn original that isn't an image that can be converted ends the job as `Failed`, with an `error` that says why.\n\nEvery call queues a new job and converts the original into a new output. One original can be converted any number of times with different presets or parameters. A call resent after a `500` may have queued the first conversion too.",
+        "description": "Queues a conversion of the uploaded original with a preset or with `parameters` and returns its job. The `Location` header holds the job's URL. Read the job until `status` is `Completed` or `Failed`.\n\nSend exactly one of `preset` (the `id` of one of the tenant's presets) or `parameters`. A preset converts with its current `parameters`. Neither or both answers `400` with `errors.Preset`, and an unknown or deleted preset answers `404`.\n\nImages, videos, PDFs and office documents (docx, xlsx, pptx, odt, ods, odp) can be converted. A video is converted from its middle keyframe, a PDF from its first page and an office document from the preview image saved in the file. Any other original, and an office document without such a preview, ends the job as `Failed`, with an `error` that says why.\n\nEvery call queues a new job and converts the original into a new output. One original can be converted any number of times with different presets or parameters. A call resent after a `500` may have queued the first conversion too.",
         "operationId": "convertImage",
         "parameters": [
           {
@@ -248,13 +248,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -378,13 +378,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -450,6 +450,7 @@
                         {
                           "id": "thumb",
                           "displayName": "Thumbnail",
+                          "description": "Square WebP thumbnail for product listings.",
                           "version": 1,
                           "parameters": {
                             "mode": "Fit",
@@ -515,13 +516,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -547,6 +548,7 @@
                   "value": {
                     "id": "thumb",
                     "displayName": "Thumbnail",
+                    "description": "Square WebP thumbnail for product listings.",
                     "parameters": {
                       "mode": "Fit",
                       "targetSize": 400,
@@ -575,6 +577,7 @@
                     "value": {
                       "id": "thumb",
                       "displayName": "Thumbnail",
+                      "description": "Square WebP thumbnail for product listings.",
                       "version": 1,
                       "parameters": {
                         "mode": "Fit",
@@ -594,7 +597,7 @@
             }
           },
           "400": {
-            "description": "An invalid `id`, `displayName` or `parameters`.",
+            "description": "An invalid `id`, `displayName`, `description` or `parameters`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -646,13 +649,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -694,6 +697,7 @@
                     "value": {
                       "id": "thumb",
                       "displayName": "Thumbnail",
+                      "description": "Square WebP thumbnail for product listings.",
                       "version": 2,
                       "parameters": {
                         "mode": "Fit",
@@ -755,13 +759,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -773,7 +777,7 @@
           "Conversion presets"
         ],
         "summary": "Replace a conversion preset",
-        "description": "Replaces the preset's `displayName` and `parameters`. Send both, even when only one changes.\n\nA change to `parameters` raises `version` by one. A `displayName`-only change keeps it.",
+        "description": "Replaces the preset's `displayName`, `description` and `parameters`. Send `displayName` and `parameters` even when only one changes. Leaving out `description` clears it.\n\nA change to `parameters` raises `version` by one. A change to only `displayName` or `description` keeps it.",
         "operationId": "updateConversionPreset",
         "parameters": [
           {
@@ -798,6 +802,7 @@
                   "summary": "Make the thumbnail 600 px",
                   "value": {
                     "displayName": "Thumbnail",
+                    "description": "Square WebP thumbnail for product listings.",
                     "parameters": {
                       "mode": "Fit",
                       "targetSize": 600,
@@ -826,6 +831,7 @@
                     "value": {
                       "id": "thumb",
                       "displayName": "Thumbnail",
+                      "description": "Square WebP thumbnail for product listings.",
                       "version": 2,
                       "parameters": {
                         "mode": "Fit",
@@ -845,7 +851,7 @@
             }
           },
           "400": {
-            "description": "An invalid `id`, `displayName` or `parameters`.",
+            "description": "An invalid `id`, `displayName`, `description` or `parameters`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -897,13 +903,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -976,13 +982,13 @@
         },
         "security": [
           {
-            "kindeOAuth": []
+            "kindeOAuth": [ ]
           },
           {
-            "bearerAuth": []
+            "bearerAuth": [ ]
           },
           {
-            "apiKey": []
+            "apiKey": [ ]
           }
         ],
         "x-required-permissions": [
@@ -1161,6 +1167,7 @@
         "required": [
           "id",
           "displayName",
+          "description",
           "version",
           "parameters",
           "createdAt",
@@ -1175,6 +1182,13 @@
           "displayName": {
             "type": "string",
             "description": "The preset's name."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the preset is for. `null` when the preset has none."
           },
           "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -1280,6 +1294,13 @@
           "displayName": {
             "type": "string",
             "description": "The preset's name: 2–50 printable ASCII characters, with no leading or trailing space."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional. What the preset is for, as free text of at most 500 characters."
           },
           "parameters": {
             "description": "The conversion parameters the preset applies. Same fields and rules as the convert endpoint's `parameters`.",
@@ -1514,6 +1535,13 @@
           "displayName": {
             "type": "string",
             "description": "The preset's name: 2–50 printable ASCII characters, with no leading or trailing space."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional. What the preset is for, as free text of at most 500 characters. Leaving it out clears it."
           },
           "parameters": {
             "description": "The conversion parameters the preset applies. Same fields and rules as the convert endpoint's `parameters`.",

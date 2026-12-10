@@ -3,7 +3,7 @@ title: "Assets"
 description: "Upload files into a source in three steps, without sending the bytes through Occtoo."
 ---
 
-The Assets API uploads files into an Occtoo source. You register the files, upload them straight to storage, then confirm them.
+The Assets API uploads files into an Occtoo Media source. You register the files, upload them straight to storage, then confirm them.
 
 ```text
 https://api.occtoo.com
@@ -30,6 +30,17 @@ Everything uses the entry key:
 - `POST /v1/assets/{dataSourceId}/uploadLinks` gives you new links when a link expired before you uploaded.
 - `DELETE /v1/assets/{dataSourceId}` removes assets and their files.
 
+Upload links are valid for 2 hours. If you don't complete an upload within 12 hours, an hourly check settles it: a new asset becomes `Failed`, and a replace goes back to `Completed` on its current file.
+
+## Replacing a file
+
+Call `PUT /v1/assets/{dataSourceId}` with the entry key of an asset that has a file. You get a link for the new file, then upload it and call `/complete` as usual.
+
+- The current file stays live until the entry switches to the new one, a moment after `/complete`. Its `publicUrl`, thumbnail and details don't change until then.
+- Every replace gives the asset a new `publicUrl`, so you don't need to purge any cache.
+- Occtoo deletes the previous file after the switch.
+- A property you send is set, `null` clears it, and a property you leave out keeps its value.
+
 ## Authentication
 
 The tenant comes from the credential. Send an [Application access token](/api-reference/authentication/application-token) as `Authorization: Bearer <token>`, or an organization API key as `x-api-key`. Every operation accepts any one of `write:media`, `write:sources`, or the `import-datasource` permission of a Data Provider.
@@ -43,6 +54,8 @@ The tenant comes from the credential. Send an [Application access token](/api-re
 | `uploadLinks`, `complete`, `GET`, `DELETE` | 50 |
 
 Entry keys must be unique in a request, ignoring case. They can contain letters, digits, `_`, and `-`.
+
+A filename is at most 200 characters. It can't contain `/`, `\`, `..`, or control characters, and can't start or end with a space or `.`.
 
 ## Responses and errors
 
