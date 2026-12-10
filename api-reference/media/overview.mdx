@@ -16,7 +16,7 @@ https://api.occtoo.com
     Call `POST /v1/image-conversions` with the original's `filename`. The response returns an `id` and a signed `uploadUrl`.
   </Step>
   <Step title="Upload the original">
-    Send the file with `PUT` to `uploadUrl` and the header `x-ms-blob-type: BlockBlob`. The file goes straight to Azure Blob Storage. It must be smaller than 2 GiB.
+    Send the file with `PUT` to `uploadUrl`, with no extra headers. The file goes straight to storage. It must be smaller than 2 GiB.
   </Step>
   <Step title="Queue the conversion">
     Call `POST /v1/image-conversions/{id}/convert` with `parameters`, or with the `id` of a preset as `preset`. The response returns a job, and the `Location` header holds its URL.
