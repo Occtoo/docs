@@ -4,7 +4,7 @@ description: "New features, improvements, and fixes across the Occtoo platform"
 rss: true
 ---
 
-<Update label="December 2026" tags={["CLI","MCP"]} description="Occtoo CLI and MCP code mode">
+<Update label="December 2026" tags={["CLI","MCP","Studio","Catalog","Destinations","Segments"]} >
   ## Occtoo CLI
 
   Work with Occtoo from your terminal, scripts and CI with the new `occtoo` command. Sign in through the browser with `occtoo auth login`, or set an application or API key in environment variables for CI. Every command prints a table for people and JSON with `--output json`, and takes JSON input instead of prompts when it runs in a script.
@@ -16,9 +16,25 @@ rss: true
   The Occtoo MCP server now gives your assistant three tools instead of dozens: `search` finds what it needs in the GraphQL schema, `execute` runs a short JavaScript function that calls the GraphQL API and returns only the answer, and `draft` prepares a data source, card definition, segment, destination, API version, or endpoint for you to review.
 
   The code runs in an isolated sandbox with no network access, using your own permissions. Your token never enters the sandbox. The older tools still work, so existing scripts keep running. See [Occtoo MCP server](/get-started/occtoo-mcp).
+
+  ## Destination data preview
+
+  The destination page now shows what each endpoint serves. The **Overview** tab has a card per endpoint with its entry count and last data change, plus a chart of requests and updates. The **Endpoints** tab shows the same counts for each endpoint, and a new **Last data change** card sits in the page header.
+
+  The new **Browse** tab lets you look at any entry exactly as an endpoint serves it, in the language you select. See the most recently changed entries, narrow them by when they changed, or search by entry id. Each entry opens as a readable property tree, with **Metadata** and **JSON** tabs next to it. Browse also works on unpublished versions. The **Analytics** tab is removed. See [The destination page](/guides/studio/destinations/destination-page).
+
+  ## Advanced Catalog filtering
+
+  The Catalog now always shows what you are looking at. Each active filter appears as a chip in the listing header, where you can remove it, click it to edit it, or clear all filters at once.
+
+  The filter panel is organized into sections: **Active filters**, **System**, **Properties** grouped by the card's property categories, **Relations**, and **Segments**. Choose **Match all (AND)** or **Match any (OR)** to decide how filters on different properties combine. New filters let you paste a list of entry ids, find entries that have or lack a relation, and filter by segment membership. You can also save a **Match any** filter as a query segment. See [Filter entries](/guides/studio/catalog/filter-entries).
+
+  ## Data map
+
+  See how data flows through Occtoo in one graph: data providers, data sources, cards, endpoints, and consumers. Open the data map from the icon next to the name on a destination, source, card, or segment page. Click a node to highlight its chain and list its connections, with links to each item's page. On a destination, pick one, several, or all endpoints to show.
 </Update>
 
-<Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]} description="Entry expiration, status page, managed tag events and live destination changes">
+<Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]}>
   ## GraphQL API
 
   One GraphQL endpoint, `https://api.occtoo.com/graphql`, now covers sources, entries, cards, segments, managed tags, destinations, media, events and metrics, access, and Studio settings. It combines four services into one schema with about 77 queries and 143 mutations, each tagged with one of ten areas. Authenticate with an Application access token, and explore the schema in Nitro at the endpoint. See [GraphQL API](/api-reference/graphql/overview) and the [announcement](/announcements/graphql-api).
