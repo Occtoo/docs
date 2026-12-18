@@ -21,7 +21,7 @@ A media file's `publicUrl` can apply a [conversion preset](/api-reference/media/
 mutation {
   assignConversionPreset(input: {
     dataSourceId: "<global id of the media source>"
-    presetId: "packshot"
+    presetId: "product-square"
   }) {
     dataSourceProperty { id isSystem }
     errors { ... on GraphQlError { code message } }
@@ -45,10 +45,10 @@ A preset URL is the file's `publicUrl` with two query parameters:
 {publicUrl}?preset={presetId}&v={version}
 ```
 
-For example, with the preset `packshot` at version 1:
+For example, with the preset `product-square` at version 1:
 
 ```text
-https://cdn.occtoo-media.com/24885f4e-9f70-44ad-870e-d18362a20b2b/6601c9e3-b4df-4610-ba0c-cfeb29432a63/my-media-file-name.png?preset=packshot&v=1
+https://cdn.occtoo-media.com/24885f4e-9f70-44ad-870e-d18362a20b2b/6601c9e3-b4df-4610-ba0c-cfeb29432a63/my-media-file-name.png?preset=product-square&v=1
 ```
 
 - `v` is the preset's `version`. It goes up by one when the preset's `parameters` change. Whether you change them in REST or in GraphQL, every source that has the preset's property then moves to the new version, so the property gives the new URL.

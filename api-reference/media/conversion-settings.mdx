@@ -146,15 +146,15 @@ Every conversion outputs an 8-bit sRGB image, grayscale images included. A CMYK 
 
 ## Examples
 
-### A packshot preset in GraphQL
+### A padded square preset in GraphQL
 
 This preset trims the product, adds a tenth of its longer side as padding on each side, and centers it on a square. It writes a lossless PNG with an sRGB profile, and fails when the result would be under 1200 px a side.
 
 ```graphql
 mutation {
   createConversionPreset(input: {
-    id: "packshot"
-    displayName: "Packshot"
+    id: "product-square"
+    displayName: "Product square"
     parameters: {
       mode: FILL_BACKGROUND
       aspectRatio: "1:1"
@@ -181,7 +181,7 @@ mutation {
   "data": {
     "createConversionPreset": {
       "conversionPreset": {
-        "presetId": "packshot",
+        "presetId": "product-square",
         "version": 1,
         "parameters": {
           "mode": "FILL_BACKGROUND",
@@ -203,7 +203,7 @@ mutation {
 
 A 3000 × 2000 image with a 1816 × 1528 product on white becomes 2179 × 2179. The trim leaves the product. The padding adds 10% of 1816 px on each side, and the smallest square that holds both is 2179 px. The area around the product is white, the color of the original's top-left pixel.
 
-### A lifestyle preset in REST
+### A large JPEG preset in REST
 
 This preset fits each image inside 4000 × 4000 px without enlarging it, trims it, and flattens any transparency onto black. It writes a JPEG at quality 100 without metadata, and fails when the shorter side would be under 1200 px.
 
@@ -212,8 +212,8 @@ POST /v1/conversion-presets
 Content-Type: application/json
 
 {
-  "id": "environment",
-  "displayName": "Environment",
+  "id": "large-jpeg",
+  "displayName": "Large JPEG",
   "parameters": {
     "mode": "Fit",
     "targetSize": 4000,
