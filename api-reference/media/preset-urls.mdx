@@ -73,7 +73,7 @@ When the request doesn't wait for the conversion to finish, or the conversion fa
 
 The original stands in only when it's an image browsers display (JPEG, PNG, GIF, WebP, AVIF, SVG, or BMP), under 2 GiB, and Occtoo hasn't found it broken or impossible to convert. Without such a stand-in, the URL returns `404` where the table says original. A TIFF or HEIC original, for example, returns `404` until its conversion is done.
 
-A `HEAD` request never starts a conversion. Until the conversion exists, it returns `404`, or the original when a `GET` has already been answered with it.
+A `HEAD` request never starts a conversion. Until the conversion exists, it returns `404`, unless an earlier `GET` was already answered with a cacheable original. In that case it returns the original.
 
 ## When a preset can't convert a file
 
