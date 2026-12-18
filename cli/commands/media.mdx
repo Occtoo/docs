@@ -117,12 +117,13 @@ echo '{"displayName": "Web XL"}' | occtoo media presets edit web-large
 occtoo media presets delete web-large --yes
 ```
 
-JSON for `create` uses the API's field names. In `parameters`, only `mode`, `outputFormat` and `quality` are always required. Whether you need `targetSize`, `aspectRatio` and `paddingPercent` depends on the mode. `background`, `enlarge`, `trim`, `minimumSize`, `metadata` and `colorProfile` are optional. See [Conversion settings](/api-reference/media/conversion-settings) for each field.
+JSON for `create` uses the API's field names. `description` is optional free text of up to 500 characters. In `parameters`, only `mode`, `outputFormat` and `quality` are always required. Whether you need `targetSize`, `aspectRatio` and `paddingPercent` depends on the mode. `background`, `enlarge`, `trim`, `minimumSize`, `metadata` and `colorProfile` are optional. See [Conversion settings](/api-reference/media/conversion-settings) for each field.
 
 ```json
 {
   "id": "web-large",
   "displayName": "Web large",
+  "description": "Large images for the web",
   "parameters": {
     "mode": "Fit",
     "targetSize": 1600,
@@ -137,4 +138,4 @@ JSON for `create` uses the API's field names. In `parameters`, only `mode`, `out
 - Modes: `Fit`, `FillBackground` (needs `paddingPercent`), `Crop`, `Auto`. `targetSize` is required only with `Crop` and `Auto`.
 - Formats: `Jpg`, `Png`, `Webp`.
 
-For `edit`, both `displayName` and `parameters` are optional. When you give `parameters`, they replace all current parameters.
+For `edit`, `displayName`, `description` and `parameters` are all optional. A field you leave out keeps its current value. Set `"description": null` to remove the description. When you give `parameters`, they replace all current parameters.
