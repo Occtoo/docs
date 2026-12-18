@@ -38,6 +38,7 @@ Call `PUT /v1/assets/{dataSourceId}` with the entry key of an asset that has a f
 
 - The current file stays live until the entry switches to the new one, a moment after `/complete`. Its `publicUrl`, thumbnail and details don't change until then.
 - Every replace gives the asset a new `publicUrl`, so you don't need to purge any cache.
+- If you replace an asset again before its previous replace has switched, the whole `PUT` answers `409` with the entry keys that are still switching, and nothing is written. Wait a few seconds and try again.
 - Occtoo deletes the previous file after the switch.
 - A property you send is set, `null` clears it, and a property you leave out keeps its value.
 
@@ -59,6 +60,6 @@ A filename is at most 200 characters. It can't contain `/`, `\`, `..`, or contro
 
 ## Responses and errors
 
-Batch operations return `200` with the keys that worked and a `failed` map from entry key to reason. One bad asset does not fail the whole call. `DELETE` returns `204`.
+Batch operations return `200` with the keys that worked and a `failed` map from entry key to reason, so one bad asset doesn't fail the whole call. A `PUT` can still fail as a whole with `409` when the folder doesn't exist, or when an earlier replace of one of its entry keys is still switching onto the entry. `DELETE` returns `204`.
 
 Errors use [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`). A `400` lists the invalid fields under `errors`. Retry `429` and `5xx` responses with exponential backoff, and respect `Retry-After` when it is present.
