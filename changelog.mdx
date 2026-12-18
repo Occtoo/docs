@@ -45,6 +45,7 @@ rss: true
   - `FillBackground` without `background` fills the canvas with the image's own background.
   - In REST, if the mode requires `targetSize` or `aspectRatio` and you leave it out, the response is now `400` with the field under `errors`. Before, it was a `400` without `errors`.
   - Every converted image is 8-bit sRGB.
+  - A PNG at `quality` 100 is now lossless, and much larger. From 1 to 99, it's still reduced to 256 colors.
 
   When you use a preset in a media file URL and the preset can't convert a file because of `minimumSize`, the URL now serves the original. The URL tries the conversion again when the preset gets a new version.
 

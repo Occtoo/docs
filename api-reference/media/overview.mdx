@@ -78,7 +78,7 @@ Errors use [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 
 | Status | Meaning |
 | --- | --- |
-| `400` | The request failed validation, for example invalid `parameters`, or both or neither of `preset` and `parameters`. When a setting breaks a rule, the response names the field under `errors`. A missing required field or a malformed value fails earlier with a `400` without `errors`. |
+| `400` | The request failed validation, for example invalid `parameters`, or both or neither of `preset` and `parameters`. A setting that breaks a rule is named under `errors`. A missing `mode`, `outputFormat`, or `quality`, a value of the wrong type or an unknown enum name, or a malformed `aspectRatio` or `background` fails earlier with a `400` that has no `errors`. |
 | `401` | The credential is missing or invalid. |
 | `403` | The credential lacks the required scope. |
 | `404` | The conversion, job, or preset does not exist, or the files were already deleted. |

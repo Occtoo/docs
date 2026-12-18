@@ -52,7 +52,7 @@ Every mode requires `outputFormat` and `quality`, and accepts `background`, `enl
 
 When a rule fails:
 
-- REST returns `400` with the field under `errors`. A missing `mode`, `outputFormat`, or `quality`, or a malformed `aspectRatio` or `background`, returns `400` without `errors`.
+- REST returns `400` with the field under `errors`. These fail earlier and return `400` without `errors`: a missing `mode`, `outputFormat`, or `quality`, a value of the wrong type or an unknown enum name, or a malformed `aspectRatio` or `background`.
 - GraphQL returns a `ValidationError` in the payload's `errors` list, with the failing field, such as `Parameters.TargetSize`, in `details`. A malformed `aspectRatio` or `background` fails the whole request with a top-level error that names the field. See [Errors](/api-reference/graphql/conventions#errors).
 
 ## How an image is converted
@@ -133,7 +133,7 @@ If you use a preset in a media file URL and the converted image would be smaller
 
 ## Output
 
-Every conversion outputs an 8-bit sRGB image, greyscale images included. A CMYK image without a color profile is read as FOGRA39 (coated).
+Every conversion outputs an 8-bit sRGB image, grayscale images included. A CMYK image without a color profile is read as FOGRA39 (coated).
 
 - `colorProfile`: `None` embeds no profile, and software that reads the image treats it as sRGB, as browsers do. `Srgb` embeds an sRGB ICC profile, also when `metadata` is `None`.
 - `metadata`: `Copyright` keeps only the copyright and author fields: EXIF copyright and artist; XMP rights, creator, contributor, publisher, xmpRights, and Creative Commons fields; and the IPTC by-line, credit, and copyright notice. IPTC is kept only in a JPEG. Everything else is dropped. `None` keeps no metadata.
