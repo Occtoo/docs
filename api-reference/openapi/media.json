@@ -1259,7 +1259,7 @@
             "format": "int32"
           }
         },
-        "description": "Conversion parameters. A missing `required` member, or a malformed AspectRatio? ConversionParametersRequest.AspectRatio or\nBackground? ConversionParametersRequest.Background, fails the body read with a plain `400`. Every other rule, including when\nint? ConversionParametersRequest.TargetSize, AspectRatio? ConversionParametersRequest.AspectRatio and int? ConversionParametersRequest.PaddingPercent have to be set, is checked by\nConversionParametersValidator."
+        "description": "Conversion parameters. A missing `mode`, `outputFormat` or `quality`, or a malformed `aspectRatio` or `background`, fails the body read with a plain `400` that has no `errors` member. Every other rule, including when `targetSize`, `aspectRatio` and `paddingPercent` must be set, is checked after that, and a failure names the field under `errors`."
       },
       "ConversionPresetResponse": {
         "required": [

@@ -3110,6 +3110,8 @@ type DataSource implements Node
     order: [CardDefinitionSortInput!] @cost(weight: "10")
     where: CardDefinitionFilterInput @cost(weight: "10")
   ): CardDefinitionsConnection @cost(weight: "10")
+  "Media conversion presets assigned to the source with `assignConversionPreset`, ordered by `presetId` ascending. Empty for a source without any. An item is null, with an authorization error, when the caller lacks the `read:media` scope."
+  conversionPresets: [ConversionPreset]! @cost(weight: "10")
   "When the source was created (UTC)."
   createdAt: DateTime!
   "Applications that can write to the source: every live application with `write:sources` (or the older `import-datasource` scope) on this source or on all sources, ordered by name. Empty for an archived source."
@@ -4353,7 +4355,7 @@ type ImageConversion {
   maxFileSize: Long!
   "When the upload link expires."
   uploadExpiresAt: DateTime!
-  "The link to upload the original to with a PUT carrying the header x-ms-blob-type: BlockBlob."
+  "The link to upload the original to with a PUT, with no extra headers."
   uploadUrl: String!
 }
 
