@@ -2,7 +2,7 @@
   "openapi": "3.2.0",
   "info": {
     "title": "Media API",
-    "description": "Convert images on demand and manage the tenant's conversion presets. The tenant comes from the credential, never from the route or request body.\n\n## The conversion flow\n\n1. `POST /v1/image-conversions` with the original's `filename` returns an `id` and a signed `uploadUrl`.\n2. `PUT` the original to `uploadUrl`, with no extra headers. The bytes go straight to storage and never pass through the Occtoo API.\n3. `POST /v1/image-conversions/<id>/convert` with the conversion `parameters`, or with a `preset` (see [Conversion presets](#conversion-presets)), queues the conversion and returns a job. The `Location` header holds its URL.\n4. `GET /v1/image-conversions/jobs/<jobId>` every 1–2 seconds until `status` is `Completed`, with a signed `result.url` to download the converted image, or `Failed`, with an `error` that says why. A queued job waits behind other conversions, so how long that takes depends on how much is queued.\n\nThe upload link is valid for 1 hour. Each read of a completed job signs a download link valid for 1 hour from that read. Originals and converted images are deleted after a day. Converting after that answers `404`, and so does reading the completed job.\n\n## Parameters\n\n| Field | Rule |\n|---|---|\n| `mode` | `Fit` scales the image to fit inside the canvas, keeping its proportions, so one side can come out shorter. `FillBackground` fits it inside the canvas minus the padding and fills the rest with `background`. `Crop` fills the canvas and crops from the centre. `Auto` crops when the image and canvas share an orientation and fits otherwise. |\n| `targetSize` | The canvas's longer side in pixels, from 1 to 8000. |\n| `aspectRatio` | The canvas as `width:height`, each side a whole number from 1 to 100, for example `1:1` or `4:3`. |\n| `paddingPercent` | Padding on each side as a percentage of `targetSize`, from 0 to 49. Required with `FillBackground` and not allowed with any other mode. The canvas minus the padding on both sides must be at least 1 px. |\n| `background` | Optional. The colour behind transparent areas and padding, as six hex digits without `#`, for example `FFFFFF`. |\n| `outputFormat` | `Jpg`, `Png` or `Webp`. |\n| `quality` | From 1 to 100. |\n\n`mode` and `outputFormat` are case-insensitive strings; numbers aren't accepted.\n\n## Conversion presets\n\nA preset stores `parameters` under an `id` so you can reuse them by name. `/v1/conversion-presets` lists, gets, creates, replaces and deletes presets. To convert with a preset, send its `id` as `preset` to the convert endpoint in place of `parameters`. The conversion uses the preset's current `parameters`.\n\n- `id`: a lower-case letter, then lower-case letters, digits, `_` or `-`, at most 64 characters. It can't be changed.\n- `displayName`: 2–50 printable ASCII characters, with no leading or trailing space.\n- `description`: optional free text, at most 500 characters. Leading and trailing whitespace is trimmed, and an empty one is returned as `null`.\n- `parameters`: the same fields and rules as above. An unset `paddingPercent` or `background` is returned as `null`.\n- `version`: 1 when created. Goes up by one when `parameters` change or a deleted preset is created again. Changing only `displayName` or `description` keeps it.\n\nThe list is ordered by `id` and comes back one page at a time as `items`, `after` and `totalCount`. `limit` sets the page size, from 1 to 200, default 50. Pass a page's `after` as the `after` parameter to get the next page. It's `null` on the last page. `totalCount` is `null` unless you set `includeTotalCount=true`.\n\n## Authentication and access\n\nSelect **Authorize** to reuse the existing Occtoo browser session, provide a tenant-scoped bearer token, or send an organization API key through `x-api-key`. Listing and getting presets need the `read:media` permission. Creating, replacing and deleting presets, and the conversion endpoints, need `write:media`.\n\n## Responses\n\nSuccessful responses return the resource directly. Requesting a conversion and creating a preset answer `201`, converting answers `202`, deleting a preset answers `204`, and everything else answers `200`. A conversion that fails isn't an error response: reading its job answers `200` with `status` `Failed` and an `error`.\n\n| Status | When |\n|---|---|\n| `400` | An invalid `filename`; neither or both of `preset` and `parameters`, or invalid `parameters`; an original of `maxFileSize` bytes or more; an invalid preset `id`, `displayName`, `description` or `parameters`; a list `limit` out of range, an `after` the list didn't return, or a `before` or `offset` parameter. |\n| `401` | No credential, or an invalid one. |\n| `403` | A credential without the operation's permission. |\n| `404` | An unknown `id`, another tenant's `id`, nothing uploaded yet, or an original that was already deleted; an unknown or deleted preset; an unknown job, or a completed job whose result is no longer kept. |\n| `409` | Creating a preset whose `id` is in use; deleting a preset whose conversion property a card definition binds on a source. |\n| `500` | Anything else. |\n\nErrors use ProblemDetails (RFC 9457) with the `application/problem+json` content type. A validation `400` lists each invalid field under `errors`, for example `Parameters.TargetSize`, or `Preset` when a convert sends neither or both of `preset` and `parameters`. A body that isn't valid JSON, misses a required field, or has a value of the wrong type, an unknown enum name, or an `aspectRatio` or `background` in the wrong format, answers `400` without `errors`. Retry `500` with bounded exponential backoff. A convert that answered `500` may have queued the conversion anyway, so a retry can queue a second one.\n\nMachine-readable contract: [OpenAPI](https://api.occtoo.com/openapi/media.json)",
+    "description": "Convert images on demand and manage the tenant's conversion presets. The tenant comes from the credential, never from the route or request body.\n\n## The conversion flow\n\n1. `POST /v1/image-conversions` with the original's `filename` returns an `id` and a signed `uploadUrl`.\n2. `PUT` the original to `uploadUrl`, with no extra headers. The bytes go straight to storage and never pass through the Occtoo API.\n3. `POST /v1/image-conversions/<id>/convert` with the conversion `parameters`, or with a `preset` (see [Conversion presets](#conversion-presets)), queues the conversion and returns a job. The `Location` header holds its URL.\n4. `GET /v1/image-conversions/jobs/<jobId>` every 1–2 seconds until `status` is `Completed`, with a signed `result.url` to download the converted image, or `Failed`, with an `error` that says why. A queued job waits behind other conversions, so how long that takes depends on how much is queued.\n\nThe upload link is valid for 1 hour. Each read of a completed job signs a download link valid for 1 hour from that read. Originals and converted images are deleted after a day. Converting after that answers `404`, and so does reading the completed job.\n\n## Parameters\n\n| Field | Rule |\n|---|---|\n| `mode` | `Fit` scales the image to fit inside the canvas, keeping its proportions, so one or both sides can come out shorter. `FillBackground` centres it with its padding on the canvas and fills the rest with `background`, or with the image's own background when `background` is left out. `Crop` fills the canvas and crops from the centre; with `enlarge` `false`, a smaller image keeps the canvas's shape and comes out smaller than the canvas. `Auto` crops or fits, depending on the shape of the image, upright and after the trim, and the shape of the canvas. When both are landscape or both are portrait, it crops, as `Crop` does. Otherwise it fits, as `Fit` does, with nothing added around the image. A square counts as landscape, so on a `1:1` canvas a landscape or square image is cropped and a portrait one is fitted. With `enlarge` `false`, an image that's cropped and doesn't cover the canvas comes out smaller than the canvas, in the canvas's shape. Without `targetSize`, `Fit` and `FillBackground` don't scale the image: `Fit` converts it at its own size, whatever the `aspectRatio`, and `FillBackground` builds the smallest canvas of shape `aspectRatio` that holds it and its padding. When an image is converted, a WebP over 16,383 px a side is scaled down to that limit, the image included, and a JPEG over 65,500 px a side fails the conversion. |\n| `targetSize` | Optional. The canvas's longer side in pixels, from 1 to 8000. Left out, the image isn't scaled. Required with `Crop` and `Auto`. When an image is converted, a WebP over 16,383 px a side is scaled down to that limit, the image included, and a JPEG over 65,500 px a side fails the conversion. |\n| `aspectRatio` | The canvas's shape as `width:height`, each side a whole number from 1 to 100 without leading zeros, for example `1:1` or `4:3`. Required with `FillBackground`, `Crop` and `Auto`. Optional with `Fit`, which accepts any ratio: left out, it's `1:1`, so `targetSize` limits both sides. Without `targetSize`, it has no effect on a `Fit`. |\n| `paddingPercent` | Padding on each side as a percentage of the image's longer side, from 0 to 100. With `targetSize`, the image is scaled to fit the canvas with its padding, and must keep at least 1 px. Required with `FillBackground` and not allowed with any other mode. Example: 10 on a `1:1` canvas without `targetSize` gives a canvas 1.2 times the image's longer side. |\n| `background` | Optional with every mode. The colour of the area added around the image and the one transparency is flattened onto, as six hex digits without `#`, for example `FFFFFF`; lower case is stored upper case. Left out, `FillBackground` fills the added area with the image's own background: transparent if the image has transparency, otherwise the colour of its top-left pixel. A JPEG of an image with transparency is then flattened onto white. |\n| `outputFormat` | `Jpg`, `Png` or `Webp`. |\n| `quality` | From 1 to 100. PNG: 100 is lossless. Below 100 the image is reduced to at most 256 colours, which makes the file much smaller. Every value from 1 to 99 gives the same file. |\n| `metadata` | Optional. Which metadata of the original the converted image keeps. `Copyright`, the default, keeps only the copyright and author fields of EXIF and XMP, and those of IPTC in a JPEG. `None` keeps no metadata. |\n| `colorProfile` | Optional. Which colour profile the converted image embeds. `None`, the default, embeds none: software that reads the image treats it as sRGB, as browsers do. `Srgb` embeds an sRGB ICC profile, also when `metadata` is `None`. The pixels are sRGB either way. |\n| `enlarge` | Optional. `true` scales up an original smaller than the canvas, and needs `targetSize`. `false`, the default, never scales it up: `Fit` outputs the original's own size, `FillBackground` centres it at its own size on the full canvas, and `Crop` cuts the largest area of the canvas's shape from its centre, so the output is smaller than the canvas. `Auto` follows `Fit` or `Crop`, whichever it picks. |\n| `trim` | Optional. `true` trims the image: with transparency it loses the fully transparent rows and columns at its edges and nothing else, otherwise the edge rows and columns whose pixels all exactly match its top-left pixel. `Fit` trims after scaling. The other modes trim before scaling, so the canvas, the scale and the padding follow the trimmed image. An image that is all background, or is under 3 px on a side when it's trimmed, isn't trimmed. With `FillBackground` and no `background`, the area added around an image without transparency takes its top-left colour from before the trim. `false`, the default, leaves the image untrimmed. |\n| `minimumSize` | Optional. The shorter side, in pixels, that the converted image must at least have, from 1 to 8000. The conversion fails when the shorter side would be smaller; exactly the minimum passes. The final size counts, after the trim, after a smaller image is cropped to the canvas's shape, and after a WebP is scaled down to its 16,383 px limit. It can't be set with `FillBackground` and a `targetSize`, nor with `Crop` and `enlarge` `true`. With a `targetSize`, it can't be above the canvas's shorter side. Left out or null, the size isn't checked. |\n\n`mode`, `outputFormat`, `metadata` and `colorProfile` are case-insensitive strings; numbers aren't accepted.\n\n## Conversion presets\n\nA preset stores `parameters` under an `id` so you can reuse them by name. `/v1/conversion-presets` lists, gets, creates, replaces and deletes presets. To convert with a preset, send its `id` as `preset` to the convert endpoint in place of `parameters`. The conversion uses the preset's current `parameters`.\n\n- `id`: a lower-case letter, then lower-case letters, digits, `_` or `-`, at most 64 characters. It can't be changed.\n- `displayName`: 2–50 printable ASCII characters, with no leading or trailing space.\n- `description`: optional free text, at most 500 characters. Leading and trailing whitespace is trimmed, and an empty one is returned as `null`.\n- `parameters`: the same fields and rules as above. An unset `targetSize`, `paddingPercent`, `background` or `minimumSize` is returned as `null`. `aspectRatio` is always set: a `Fit` sent without one has `1:1`.\n- `version`: 1 when created. Goes up by one when `parameters` change or a deleted preset is created again. Changing only `displayName` or `description` keeps it.\n\nThe list is ordered by `id` and comes back one page at a time as `items`, `after` and `totalCount`. `limit` sets the page size, from 1 to 200, default 50. Pass a page's `after` as the `after` parameter to get the next page. It's `null` on the last page. `totalCount` is `null` unless you set `includeTotalCount=true`.\n\n## Authentication and access\n\nSelect **Authorize** to reuse the existing Occtoo browser session, provide a tenant-scoped bearer token, or send an organization API key through `x-api-key`. Listing and getting presets need the `read:media` permission. Creating, replacing and deleting presets, and the conversion endpoints, need `write:media`.\n\n## Responses\n\nSuccessful responses return the resource directly. Requesting a conversion and creating a preset answer `201`, converting answers `202`, deleting a preset answers `204`, and everything else answers `200`. A conversion that fails isn't an error response: reading its job answers `200` with `status` `Failed` and an `error`.\n\n| Status | When |\n|---|---|\n| `400` | An invalid `filename`; neither or both of `preset` and `parameters`, or invalid `parameters`; an original of `maxFileSize` bytes or more; an invalid preset `id`, `displayName`, `description` or `parameters`; a list `limit` out of range, an `after` the list didn't return, or a `before` or `offset` parameter. |\n| `401` | No credential, or an invalid one. |\n| `403` | A credential without the operation's permission. |\n| `404` | An unknown `id`, another tenant's `id`, nothing uploaded yet, or an original that was already deleted; an unknown or deleted preset; an unknown job, or a completed job whose result is no longer kept. |\n| `409` | Creating a preset whose `id` is in use; deleting a preset whose conversion property a card definition binds on a source. |\n| `500` | Anything else. |\n\nErrors use ProblemDetails (RFC 9457) with the `application/problem+json` content type. A validation `400` lists each invalid field under `errors`, for example `Parameters.TargetSize`, or `Preset` when a convert sends neither or both of `preset` and `parameters`. A body that isn't valid JSON, misses a field that's always required (in `parameters`: `mode`, `outputFormat` and `quality`), or has a value of the wrong type, an unknown enum name, or an `aspectRatio` or `background` in the wrong format, answers `400` without `errors`. Retry `500` with bounded exponential backoff. A convert that answered `500` may have queued the conversion anyway, so a retry can queue a second one.\n\nMachine-readable contract: [OpenAPI](https://api.occtoo.com/openapi/media.json)",
     "version": "1.0.0",
     "summary": "Convert images on demand and manage conversion presets (named, reusable conversion parameters)."
   },
@@ -53,7 +53,7 @@
                     "value": {
                       "id": "3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60",
                       "uploadUrl": "https://occtoomedia.blob.core.windows.net/conversion-scratch/6b1f0b3c-6f2e-4a52-9a1e-7c6f0c2f9a10/3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60/original/shoe.tif?sv=2024-11-04&se=...&sig=...",
-                      "uploadExpiresAt": "2026-11-05T13:30:00+00:00",
+                      "uploadExpiresAt": "2026-11-29T11:10:00+00:00",
                       "maxFileSize": 2147483648
                     }
                   }
@@ -312,7 +312,7 @@
                       "queuedAt": "2026-11-29T10:14:03.512417+00:00",
                       "result": {
                         "url": "https://occtoomedia.blob.core.windows.net/conversion-scratch/6b1f0b3c-6f2e-4a52-9a1e-7c6f0c2f9a10/3f9d2c1e-8b4a-4e6f-9a7d-1c2b3d4e5f60/9c2a7d18-4f6b-4f0b-9a2a-2f2e6c7d8e90/shoe.jpg?sv=2024-11-04&se=...&sig=...",
-                        "expiresAt": "2026-11-05T13:31:00+00:00",
+                        "expiresAt": "2026-11-29T11:14:05+00:00",
                         "filename": "shoe.jpg",
                         "contentType": "image/jpeg",
                         "size": 184320
@@ -459,7 +459,12 @@
                             "paddingPercent": null,
                             "background": null,
                             "outputFormat": "Webp",
-                            "quality": 80
+                            "quality": 80,
+                            "metadata": "Copyright",
+                            "colorProfile": "None",
+                            "enlarge": false,
+                            "trim": false,
+                            "minimumSize": null
                           },
                           "createdAt": "2026-11-13T10:00:00+00:00",
                           "updatedAt": "2026-11-13T10:00:00+00:00"
@@ -586,7 +591,12 @@
                         "paddingPercent": null,
                         "background": null,
                         "outputFormat": "Webp",
-                        "quality": 80
+                        "quality": 80,
+                        "metadata": "Copyright",
+                        "colorProfile": "None",
+                        "enlarge": false,
+                        "trim": false,
+                        "minimumSize": null
                       },
                       "createdAt": "2026-11-13T10:00:00+00:00",
                       "updatedAt": "2026-11-13T10:00:00+00:00"
@@ -706,7 +716,12 @@
                         "paddingPercent": null,
                         "background": null,
                         "outputFormat": "Webp",
-                        "quality": 80
+                        "quality": 80,
+                        "metadata": "Copyright",
+                        "colorProfile": "None",
+                        "enlarge": false,
+                        "trim": false,
+                        "minimumSize": null
                       },
                       "createdAt": "2026-11-13T10:00:00+00:00",
                       "updatedAt": "2026-11-13T11:00:00+00:00"
@@ -840,7 +855,12 @@
                         "paddingPercent": null,
                         "background": null,
                         "outputFormat": "Webp",
-                        "quality": 80
+                        "quality": 80,
+                        "metadata": "Copyright",
+                        "colorProfile": "None",
+                        "enlarge": false,
+                        "trim": false,
+                        "minimumSize": null
                       },
                       "createdAt": "2026-11-13T10:00:00+00:00",
                       "updatedAt": "2026-11-13T11:00:00+00:00"
@@ -1007,6 +1027,13 @@
         "type": "string",
         "description": "Six hex digits without `#`, for example `FFFFFF`."
       },
+      "ConversionColorProfile": {
+        "enum": [
+          "None",
+          "Srgb"
+        ],
+        "description": "Which colour profile the converted image embeds."
+      },
       "ConversionJobStatus": {
         "enum": [
           "Queued",
@@ -1016,6 +1043,13 @@
         ],
         "description": "Where a conversion job is in its life."
       },
+      "ConversionMetadata": {
+        "enum": [
+          "Copyright",
+          "None"
+        ],
+        "description": "Which metadata of the original the converted image keeps."
+      },
       "ConversionMode": {
         "enum": [
           "Fit",
@@ -1023,7 +1057,7 @@
           "Crop",
           "Auto"
         ],
-        "description": "How a conversion places the original on the canvas. Every mode scales a smaller original up."
+        "description": "How a conversion places the original on the canvas. A smaller original is scaled up only when `enlarge` is true."
       },
       "ConversionOutputFormat": {
         "enum": [
@@ -1041,7 +1075,12 @@
           "paddingPercent",
           "background",
           "outputFormat",
-          "quality"
+          "quality",
+          "metadata",
+          "colorProfile",
+          "enlarge",
+          "trim",
+          "minimumSize"
         ],
         "type": "object",
         "properties": {
@@ -1052,15 +1091,16 @@
           "targetSize": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "The canvas's longer side in pixels, from 1 to 8000.",
+            "description": "The canvas's longer side in pixels, from 1 to 8000. Null when none is set, and the original isn't scaled. When an image is converted, a WebP over 16,383 px a side is scaled down to that limit, the image included, and a JPEG over 65,500 px a side fails the conversion.",
             "format": "int32"
           },
           "aspectRatio": {
-            "description": "The canvas's shape as `width:height`, each side a whole number from 1 to 100 (e.g. `4:3`).",
-            "$ref": "#/components/schemas/AspectRatio"
+            "type": "string",
+            "description": "The canvas as `width:height`, each side a whole number from 1 to 100, for example `1:1`."
           },
           "paddingPercent": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -1069,7 +1109,7 @@
               "integer",
               "string"
             ],
-            "description": "Padding on each side as a percentage of `targetSize`, from 0 to 49. Set only with the mode that fills the background, null with the others.",
+            "description": "Padding on each side as a percentage of the image's longer side, from 0 to 100. Set only with the mode that fills the background, null with the others.",
             "format": "int32"
           },
           "background": {
@@ -1078,7 +1118,7 @@
                 "type": "null"
               },
               {
-                "description": "The colour behind transparent areas and padding, as six upper-case hex digits without `#` (e.g. `FFFFFF`). Null when none is set.",
+                "description": "The colour of the area added around the image and the one transparency is flattened onto, as six upper-case hex digits without `#` (e.g. `FFFFFF`). Null when none is set: the added area then takes the image's own background (transparent if the image has transparency, otherwise the colour of its top-left pixel), and a JPEG of an image with transparency is flattened onto white.",
                 "$ref": "#/components/schemas/Background"
               }
             ]
@@ -1093,17 +1133,41 @@
               "integer",
               "string"
             ],
-            "description": "The output quality, from 1 to 100.",
+            "description": "The output quality, from 1 to 100. PNG: 100 is lossless. Below 100 the image is reduced to at most 256 colours, which makes the file much smaller. Every value from 1 to 99 gives the same file.",
+            "format": "int32"
+          },
+          "metadata": {
+            "description": "Which metadata of the original the converted image keeps. By default, the copyright and author fields.",
+            "$ref": "#/components/schemas/ConversionMetadata"
+          },
+          "colorProfile": {
+            "description": "Which colour profile the converted image embeds. The pixels are sRGB either way. By default, none.",
+            "$ref": "#/components/schemas/ConversionColorProfile"
+          },
+          "enlarge": {
+            "type": "boolean",
+            "description": "Whether an original smaller than the canvas is scaled up. When false, it's never scaled up, and where it's cropped the output keeps the canvas's shape and is smaller than the canvas. True only when `targetSize` is set. False by default."
+          },
+          "trim": {
+            "type": "boolean",
+            "description": "Whether the image is trimmed. An image with transparency loses the fully transparent rows and columns at its edges and nothing else. Any other image loses the edge rows and columns whose pixels all exactly match its top-left pixel. A fit trims after scaling. The other modes trim before scaling, so the canvas, the scale and the padding follow the trimmed image. An image that is all background, or is under 3 px on a side when it's trimmed, isn't trimmed. With the mode that fills the background and no `background`, the area added around an image without transparency takes its top-left colour from before the trim. False by default."
+          },
+          "minimumSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The shorter side, in pixels, that the converted image must at least have, from 1 to 8000. The conversion fails when the shorter side would be smaller; exactly the minimum passes. The final size counts, after the trim, after a smaller image is cropped to the canvas's shape, and after a WebP is scaled down to its 16,383 px limit. It can't be set in the mode that fills the background with a `targetSize`, nor in the crop mode with `enlarge` true. With a `targetSize`, it can't be above the canvas's shorter side. Null when none is set, and the size isn't checked.",
             "format": "int32"
           }
         },
-        "description": "How an image is converted: the canvas, how the original is placed on it, and the output file's format and quality."
+        "description": "How an image is converted: the canvas, how the original is placed on it, and the output file's format, quality, metadata and colour profile."
       },
       "ConversionParametersRequest": {
         "required": [
           "mode",
-          "targetSize",
-          "aspectRatio",
           "outputFormat",
           "quality"
         ],
@@ -1116,15 +1180,23 @@
           "targetSize": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
+              "null",
               "integer",
               "string"
             ],
-            "description": "The canvas's longer side in pixels, from 1 to 8000.",
+            "description": "Optional. The canvas's longer side in pixels, from 1 to 8000. Left out, the original isn't scaled. Required with `Crop` and `Auto`. When an image is converted, a WebP over 16,383 px a side is scaled down to that limit, the image included, and a JPEG over 65,500 px a side fails the conversion.",
             "format": "int32"
           },
           "aspectRatio": {
-            "description": "The canvas as `width:height`, each side a whole number from 1 to 100.",
-            "$ref": "#/components/schemas/AspectRatio"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The canvas's shape as `width:height`, each side a whole number from 1 to 100 without leading zeros (e.g. `4:3`). Required with `FillBackground`, `Crop` and `Auto`. Optional with `Fit`, which accepts any ratio: left out, it's `1:1`, so `targetSize` limits both sides. Without `targetSize`, it has no effect on a `Fit`.",
+                "$ref": "#/components/schemas/AspectRatio"
+              }
+            ]
           },
           "paddingPercent": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -1133,7 +1205,7 @@
               "integer",
               "string"
             ],
-            "description": "Padding on each side as a percentage of `TargetSize`, from 0 to 49. Required with `FillBackground` and not allowed with any other mode.",
+            "description": "Padding on each side as a percentage of the image's longer side, from 0 to 100. With `targetSize`, the image is scaled to fit the canvas with its padding, and must keep at least 1 px. Required with `FillBackground` and not allowed with the other modes.",
             "format": "int32"
           },
           "background": {
@@ -1142,7 +1214,7 @@
                 "type": "null"
               },
               {
-                "description": "The colour behind transparent areas and padding, as six hex digits without `#`.",
+                "description": "Optional with every mode. The colour of the area added around the image and the one transparency is flattened onto, as six hex digits without `#`. Left out, `FillBackground` fills the added area with the image's own background: transparent if the image has transparency, otherwise the colour of its top-left pixel. A JPEG of an image with transparency is then flattened onto white.",
                 "$ref": "#/components/schemas/Background"
               }
             ]
@@ -1157,11 +1229,37 @@
               "integer",
               "string"
             ],
-            "description": "The output quality, from 1 to 100.",
+            "description": "The output quality, from 1 to 100. PNG: 100 is lossless. Below 100 the image is reduced to at most 256 colours, which makes the file much smaller. Every value from 1 to 99 gives the same file.",
+            "format": "int32"
+          },
+          "metadata": {
+            "description": "Optional. Which metadata of the original the converted image keeps. Defaults to `Copyright`.",
+            "$ref": "#/components/schemas/ConversionMetadata"
+          },
+          "colorProfile": {
+            "description": "Optional. Which colour profile the converted image embeds. The pixels are sRGB either way. Defaults to `None`.",
+            "$ref": "#/components/schemas/ConversionColorProfile"
+          },
+          "enlarge": {
+            "type": "boolean",
+            "description": "Optional. Whether an original smaller than the canvas is scaled up. When `false`, it's never scaled up, and where it's cropped (`Crop`, or `Auto` when it crops) the output keeps the canvas's shape and is smaller than the canvas. `true` needs `targetSize`. Defaults to `false`."
+          },
+          "trim": {
+            "type": "boolean",
+            "description": "Optional. Whether the image is trimmed. An image with transparency loses the fully transparent rows and columns at its edges and nothing else. Any other image loses the edge rows and columns whose pixels all exactly match its top-left pixel. `Fit` trims after scaling. The other modes trim before scaling, so the canvas, the scale and the padding follow the trimmed image. An image that is all background, or is under 3 px on a side when it's trimmed, isn't trimmed. With `FillBackground` and no `background`, the area added around an image without transparency takes its top-left colour from before the trim. Defaults to `false`."
+          },
+          "minimumSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Optional. The shorter side, in pixels, that the converted image must at least have, from 1 to 8000. The conversion fails when the shorter side would be smaller; exactly the minimum passes. The final size counts, after the trim, after a smaller image is cropped to the canvas's shape, and after a WebP is scaled down to its 16,383 px limit. It can't be set with `FillBackground` and a `targetSize`, nor with `Crop` and `enlarge` `true`. With a `targetSize`, it can't be above the canvas's shorter side. Left out or null, the size isn't checked.",
             "format": "int32"
           }
         },
-        "description": "Conversion parameters. A missing `required` member, or a malformed AspectRatio ConversionParametersRequest.AspectRatio or\nBackground? ConversionParametersRequest.Background, fails the body read with a plain `400`. The rules are checked by\nConversionParametersValidator."
+        "description": "Conversion parameters. A missing `required` member, or a malformed AspectRatio? ConversionParametersRequest.AspectRatio or\nBackground? ConversionParametersRequest.Background, fails the body read with a plain `400`. Every other rule, including when\nint? ConversionParametersRequest.TargetSize, AspectRatio? ConversionParametersRequest.AspectRatio and int? ConversionParametersRequest.PaddingPercent have to be set, is checked by\nConversionParametersValidator."
       },
       "ConversionPresetResponse": {
         "required": [
@@ -1200,7 +1298,7 @@
             "format": "int32"
           },
           "parameters": {
-            "description": "The conversion parameters the preset applies. An unset `paddingPercent` or `background` is `null`.",
+            "description": "The conversion parameters the preset applies. An unset `targetSize`, `paddingPercent`, `background` or `minimumSize` is `null`. `aspectRatio` is always set: a `Fit` sent without one has `1:1`.",
             "$ref": "#/components/schemas/ConversionParameters"
           },
           "createdAt": {
