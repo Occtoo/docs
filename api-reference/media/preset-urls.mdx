@@ -53,7 +53,7 @@ https://cdn.occtoo-media.com/24885f4e-9f70-44ad-870e-d18362a20b2b/6601c9e3-b4df-
 
 - `v` is the preset's `version`. It goes up by one when the preset's `parameters` change. Whether you change them in REST or in GraphQL, every source that has the preset's property then moves to the new version, so the property gives the new URL.
 - A new version is a new URL, so no cache serves an earlier conversion for it. A deleted preset that you create again starts at the version after its last one, so its URLs never match the old ones.
-- The file name in the URL keeps the original's extension. The response is in the preset's `outputFormat`, with the matching `Content-Type`. A `.png` URL with a `Jpg` preset returns `image/jpeg`.
+- The file name in the URL keeps the original's extension. The response is in the preset's `outputFormat`.
 - A URL with an older version can return that version's conversion if it was made before. Otherwise, and for an unknown preset or version, you get the original file, uncached.
 - The preset is applied only when `preset` and `v` are the URL's only image parameters. If you add other image size or format parameters, the preset isn't applied.
 
