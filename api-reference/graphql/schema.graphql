@@ -937,7 +937,7 @@ type Mutation {
     @authorize(policy: "occtoo-authorize-any:write:cards")
     @cost(weight: "10")
     @tag(name: "cards")
-  "Creates a conversion preset at `version` 1 and returns it. The id of a deleted preset creates that preset again, at the version after its last one. Expected failures come back in the payload's `errors` list, not as top-level GraphQL errors, each with a `code` naming the failure: `ConflictError` when a preset with the id exists, and `ValidationError` for an invalid id, display name or parameters. A malformed `aspectRatio` or `background` fails the whole request instead (see `ConversionParametersInput`)."
+  "Creates a conversion preset at `version` 1 and returns it. The id of a deleted preset creates that preset again, at the version after its last one. Expected failures come back in the payload's `errors` list, not as top-level GraphQL errors, each with a `code` naming the failure: `ConflictError` when a preset with the id exists, and `ValidationError` for an invalid id, display name, description or parameters. A malformed `aspectRatio` or `background` fails the whole request instead (see `ConversionParametersInput`)."
   createConversionPreset(input: CreateConversionPresetInput!): CreateConversionPresetPayload!
     @authorize(policy: "write:media")
     @cost(weight: "10")
@@ -1438,7 +1438,7 @@ type Mutation {
     @authorize(policy: "occtoo-authorize-any:write:cards")
     @cost(weight: "10")
     @tag(name: "cards")
-  "Replaces a conversion preset's display name and parameters and returns the preset. New parameters raise `version` by one and move the sources that carry the preset's conversion property to it; a display name change alone keeps the version. Expected failures come back in the payload's `errors` list, not as top-level GraphQL errors, each with a `code` naming the failure: `NotFoundError` for an unknown or deleted preset, and `ValidationError` for an invalid display name or parameters. A malformed `aspectRatio` or `background` fails the whole request instead (see `ConversionParametersInput`). When the sources can't be moved, the preset stays unchanged."
+  "Replaces a conversion preset's display name, description and parameters and returns the preset. New parameters raise `version` by one and move the sources that carry the preset's conversion property to it; a display name or description change alone keeps the version. Expected failures come back in the payload's `errors` list, not as top-level GraphQL errors, each with a `code` naming the failure: `NotFoundError` for an unknown or deleted preset, and `ValidationError` for an invalid display name, description or parameters. A malformed `aspectRatio` or `background` fails the whole request instead (see `ConversionParametersInput`). When the sources can't be moved, the preset stays unchanged."
   updateConversionPreset(input: UpdateConversionPresetInput!): UpdateConversionPresetPayload!
     @authorize(policy: "write:media")
     @cost(weight: "10")
@@ -2748,28 +2748,40 @@ type ConversionJob {
   status: ConversionJobStatus!
 }
 
-"How an image is converted: the canvas, how the original is placed on it, and the output file's format and quality."
+"How an image is converted: the canvas, how the original is placed on it, and the output file's format, quality, metadata and colour profile."
 type ConversionParameters {
-  "The canvas's shape as `width:height`, each side a whole number from 1 to 100 (e.g. `4:3`)."
+  "The canvas's shape as `width:height`, each side a whole number from 1 to 100 (e.g. `4:3`). Always set: a fit that was sent without one has `1:1`. It has no effect on a fit without `targetSize`."
   aspectRatio: String!
-  "The colour behind transparent areas and padding, as six upper-case hex digits without `#` (e.g. `FFFFFF`). Null when none is set."
+  "The colour of the area added around the image and the one transparency is flattened onto, as six upper-case hex digits without `#` (e.g. `FFFFFF`). Null when none is set: the added area then takes the image's own background (transparent if the image has transparency, otherwise the colour of its top-left pixel), and a JPEG of an image with transparency is flattened onto white."
   background: String
+  "Which colour profile the converted image embeds. The pixels are sRGB either way. By default, none."
+  colorProfile: ConversionColorProfile!
+  "Whether an original smaller than the canvas is scaled up. When false, it's never scaled up, and where it's cropped the output keeps the canvas's shape and is smaller than the canvas. True only when `targetSize` is set. False by default."
+  enlarge: Boolean!
+  "Which metadata of the original the converted image keeps. By default, the copyright and author fields."
+  metadata: ConversionMetadata!
+  "The shorter side, in pixels, that the converted image must at least have, from 1 to 8000. The conversion fails when the shorter side would be smaller; exactly the minimum passes. The final size counts, after the trim, after a smaller image is cropped to the canvas's shape, and after a WebP is scaled down to its 16,383 px limit. It can't be set in the mode that fills the background with a `targetSize`, nor in the crop mode with `enlarge` true. With a `targetSize`, it can't be above the canvas's shorter side. Null when none is set, and the size isn't checked."
+  minimumSize: Int
   "How the original is placed on the canvas."
   mode: ConversionMode!
   "The file format of the converted image."
   outputFormat: ConversionOutputFormat!
-  "Padding on each side as a percentage of `targetSize`, from 0 to 49. Set only with the mode that fills the background, null with the others."
+  "Padding on each side as a percentage of the image's longer side, from 0 to 100. Set only with the mode that fills the background, null with the others."
   paddingPercent: Int
-  "The output quality, from 1 to 100."
+  "The output quality, from 1 to 100. PNG: 100 is lossless. Below 100 the image is reduced to at most 256 colours, which makes the file much smaller. Every value from 1 to 99 gives the same file."
   quality: Int!
-  "The canvas's longer side in pixels, from 1 to 8000."
-  targetSize: Int!
+  "The canvas's longer side in pixels, from 1 to 8000. Null when none is set, and the original isn't scaled. When an image is converted, a WebP over 16,383 px a side is scaled down to that limit, the image included, and a JPEG over 65,500 px a side fails the conversion."
+  targetSize: Int
+  "Whether the image is trimmed. An image with transparency loses the fully transparent rows and columns at its edges and nothing else. Any other image loses the edge rows and columns whose pixels all exactly match its top-left pixel. A fit trims after scaling. The other modes trim before scaling, so the canvas, the scale and the padding follow the trimmed image. An image that is all background, or is under 3 px on a side when it's trimmed, isn't trimmed. With the mode that fills the background and no `background`, the area added around an image without transparency takes its top-left colour from before the trim. False by default."
+  trim: Boolean!
 }
 
 "A tenant's conversion parameters, saved under an id and reused by that id. `convertImage` takes it as `preset`, and a media file URL takes it as `?preset={presetId}&v={version}`."
 type ConversionPreset implements Node @authorize(policy: "read:media") {
   "When the preset was created. Creating a deleted preset again resets it."
   createdAt: DateTime!
+  "What the preset is for, as free text of at most 500 characters. Null when the preset has none."
+  description: String
   "The preset's name: 2–50 printable ASCII characters, with no leading or trailing space."
   displayName: String!
   "Global id of the preset: base64 of `ConversionPreset:<raw id>`. `node`, `conversionPreset`, `updateConversionPreset`, `deleteConversionPreset` and the `preset` of `convertImage` take it. The raw id is `presetId`."
@@ -2780,7 +2792,7 @@ type ConversionPreset implements Node @authorize(policy: "read:media") {
   presetId: String!
   "When the preset was created or last updated."
   updatedAt: DateTime!
-  "Starts at 1 and goes up by one whenever the parameters change or a deleted preset is created again. A display name change keeps it."
+  "Starts at 1 and goes up by one whenever the parameters change or a deleted preset is created again. A display name or description change keeps it."
   version: Int!
 }
 
@@ -3098,6 +3110,8 @@ type DataSource implements Node
     order: [CardDefinitionSortInput!] @cost(weight: "10")
     where: CardDefinitionFilterInput @cost(weight: "10")
   ): CardDefinitionsConnection @cost(weight: "10")
+  "Media conversion presets assigned to the source with `assignConversionPreset`, ordered by `presetId` ascending. Empty for a source without any. An item is null, with an authorization error, when the caller lacks the `read:media` scope."
+  conversionPresets: [ConversionPreset]! @cost(weight: "10")
   "When the source was created (UTC)."
   createdAt: DateTime!
   "Applications that can write to the source: every live application with `write:sources` (or the older `import-datasource` scope) on this source or on all sources, ordered by name. Empty for an archived source."
@@ -4341,7 +4355,7 @@ type ImageConversion {
   maxFileSize: Long!
   "When the upload link expires."
   uploadExpiresAt: DateTime!
-  "The link to upload the original to with a PUT carrying the header x-ms-blob-type: BlockBlob."
+  "The link to upload the original to with a PUT, with no extra headers."
   uploadUrl: String!
 }
 
@@ -4946,7 +4960,7 @@ type MarkNotificationAsSeenPayload {
   notification: Notification
 }
 
-"Computes a source property's value from a Media conversion preset: the file's public URL with the preset applied, for image files (gif, png, jpg, jfif, jpeg) under 32 MiB. Nothing is stored; `assignConversionPreset` adds it."
+"Computes a source property's value from a Media conversion preset: the file's public URL with the preset applied, for image files (JPEG, PNG, GIF, WebP, TIFF, AVIF, HEIC, HEIF) under 2 GiB. Nothing is stored; `assignConversionPreset` adds it."
 type MediaConversionCapability implements PropertyCapability {
   "Source property data types the capability works with."
   applicableTo: [PropertyDataType!]!
@@ -8286,20 +8300,30 @@ input ConversionOptionsInput @oneOf {
 
 "Conversion parameters for a preset or for one `convertImage` call. A rule that fails comes back in `errors` as a `ValidationError`, keyed by field (e.g. `Parameters.TargetSize`). A malformed `aspectRatio` or `background` fails the whole request instead: no payload comes back, only a top-level error whose message names the field."
 input ConversionParametersInput {
-  "The canvas's shape as `width:height`, each side a whole number from 1 to 100 without leading zeros (e.g. `4:3`)."
-  aspectRatio: String!
-  "The colour behind transparent areas and padding, as six hex digits without `#` (e.g. `FFFFFF`); lower case is stored upper case. Optional with every mode; left out, no background colour is applied."
+  "The canvas's shape as `width:height`, each side a whole number from 1 to 100 without leading zeros (e.g. `4:3`). Required with `FILL_BACKGROUND`, `CROP` and `AUTO`. Optional with `FIT`, which accepts any ratio: left out, it's `1:1`, so `targetSize` limits both sides. Without `targetSize`, it has no effect on a `FIT`."
+  aspectRatio: String
+  "The colour of the area added around the image and the one transparency is flattened onto, as six hex digits without `#` (e.g. `FFFFFF`); lower case is stored upper case. Optional with every mode. Left out, `FILL_BACKGROUND` fills the added area with the image's own background: transparent if the image has transparency, otherwise the colour of its top-left pixel. A JPEG of an image with transparency is then flattened onto white."
   background: String
+  "Optional. Which colour profile the converted image embeds. The pixels are sRGB either way. Defaults to `NONE`."
+  colorProfile: ConversionColorProfile! = NONE
+  "Optional. Whether an original smaller than the canvas is scaled up. When `false`, it's never scaled up, and where it's cropped (`CROP`, or `AUTO` when it crops) the output keeps the canvas's shape and is smaller than the canvas. `true` needs `targetSize`. Defaults to `false`."
+  enlarge: Boolean! = false
+  "Optional. Which metadata of the original the converted image keeps. Defaults to `COPYRIGHT`."
+  metadata: ConversionMetadata! = COPYRIGHT
+  "Optional. The shorter side, in pixels, that the converted image must at least have, from 1 to 8000. The conversion fails when the shorter side would be smaller; exactly the minimum passes. The final size counts, after the trim, after a smaller image is cropped to the canvas's shape, and after a WebP is scaled down to its 16,383 px limit. It can't be set with `FILL_BACKGROUND` and a `targetSize`, nor with `CROP` and `enlarge` `true`. With a `targetSize`, it can't be above the canvas's shorter side. Left out or null, the size isn't checked."
+  minimumSize: Int
   "How to place the original on the canvas."
   mode: ConversionMode!
   "The file format of the converted image."
   outputFormat: ConversionOutputFormat!
-  "Padding on each side as a percentage of `targetSize`, from 0 to 49. Required with `FILL_BACKGROUND` and not allowed with the other modes. The canvas minus the padding on both sides must be at least 1 px."
+  "Padding on each side as a percentage of the image's longer side, from 0 to 100. With `targetSize`, the image is scaled to fit the canvas with its padding, and must keep at least 1 px. Required with `FILL_BACKGROUND` and not allowed with the other modes."
   paddingPercent: Int
-  "The output quality, from 1 to 100."
+  "The output quality, from 1 to 100. PNG: 100 is lossless. Below 100 the image is reduced to at most 256 colours, which makes the file much smaller. Every value from 1 to 99 gives the same file."
   quality: Int!
-  "The canvas's longer side in pixels, from 1 to 8000."
-  targetSize: Int!
+  "Optional. The canvas's longer side in pixels, from 1 to 8000. Left out, the original isn't scaled. Required with `CROP` and `AUTO`. When an image is converted, a WebP over 16,383 px a side is scaled down to that limit, the image included, and a JPEG over 65,500 px a side fails the conversion."
+  targetSize: Int
+  "Optional. Whether the image is trimmed. An image with transparency loses the fully transparent rows and columns at its edges and nothing else. Any other image loses the edge rows and columns whose pixels all exactly match its top-left pixel. `FIT` trims after scaling. The other modes trim before scaling, so the canvas, the scale and the padding follow the trimmed image. An image that is all background, or is under 3 px on a side when it's trimmed, isn't trimmed. With `FILL_BACKGROUND` and no `background`, the area added around an image without transparency takes its top-left colour from before the trim. Defaults to `false`."
+  trim: Boolean! = false
 }
 
 "Filters the tenant's conversion presets by display name."
@@ -8458,6 +8482,8 @@ input CreateCardsImportTaskInput {
 }
 
 input CreateConversionPresetInput {
+  "Optional. What the preset is for, as free text of at most 500 characters."
+  description: String
   "Name of the preset: 2–50 printable ASCII characters, with no leading or trailing space."
   displayName: String!
   "Raw id of the new preset: a lower-case letter, then lower-case letters, digits, `_` or `-`, at most 64 characters (e.g. `thumb`). It can't change later. The other preset mutations take the global `ConversionPreset.id`."
@@ -11114,6 +11140,8 @@ input UpdateCardDefinitionInput {
 }
 
 input UpdateConversionPresetInput {
+  "Optional. New description of the preset, at most 500 characters. Leaving it out clears it, so send it even when it doesn't change."
+  description: String
   "New name of the preset, with the same rules as on create. Send it even when it doesn't change."
   displayName: String!
   "Global id of the preset (`ConversionPreset.id`)."
@@ -11686,6 +11714,14 @@ enum ChangelogSortField {
   VERSION
 }
 
+"Which colour profile the converted image embeds."
+enum ConversionColorProfile {
+  "Embeds no colour profile. Software that reads the image treats it as sRGB, as browsers do."
+  NONE
+  "Embeds an sRGB ICC profile, also when `metadata` is `NONE`."
+  SRGB
+}
+
 "Where a conversion job is in its life."
 enum ConversionJobStatus {
   "Waiting to be converted. A failed attempt that will be retried returns the job to this status."
@@ -11698,15 +11734,23 @@ enum ConversionJobStatus {
   FAILED
 }
 
-"How a conversion places the original on the canvas. Every mode scales a smaller original up."
+"Which metadata of the original the converted image keeps."
+enum ConversionMetadata {
+  "Keeps only the copyright and author fields: EXIF copyright and artist, XMP rights, creator, contributor, publisher, xmpRights and Creative Commons fields, and the IPTC by-line, credit and copyright notice. IPTC is kept only in a JPEG. Everything else is dropped."
+  COPYRIGHT
+  "Keeps no metadata. An sRGB ICC profile is still embedded when `colorProfile` is `SRGB`."
+  NONE
+}
+
+"How a conversion places the original on the canvas. A smaller original is scaled up only when `enlarge` is true."
 enum ConversionMode {
-  "Scales the original to fit inside the canvas, keeping its proportions, so one side can come out shorter than the canvas."
+  "Scales the original to fit inside the canvas, keeping its proportions, so one or both sides can come out shorter than the canvas. Without `targetSize`, the original keeps its own size and `aspectRatio` has no effect. When an image is converted, a WebP over 16,383 px a side is scaled down to that limit, the image included, and a JPEG over 65,500 px a side fails the conversion."
   FIT
-  "Fits the original inside the canvas minus `paddingPercent` on each side and fills the rest with `background` when it's set, so the output is the full canvas."
+  "Places the original with `paddingPercent` around it in the centre of the canvas and fills the rest with `background`, or with the original's own background when none is set, so the output is the full canvas. With `targetSize`, the original is scaled to fit. Without it, the original keeps its own size and the canvas is the smallest one of shape `aspectRatio` that holds it and its padding. When an image is converted, a WebP over 16,383 px a side is scaled down to that limit, the image included, and a JPEG over 65,500 px a side fails the conversion."
   FILL_BACKGROUND
-  "Scales the original to cover the canvas, keeping its proportions, and crops what's left over from the centre."
+  "Scales the original to cover the canvas, keeping its proportions, and crops what's left over from the centre. With `enlarge` false, an original that doesn't cover the canvas isn't scaled: the output is the largest area of the canvas's shape that fits in it, cut from the centre, so it's smaller than the canvas."
   CROP
-  "Crops when the original and the canvas are both landscape or both portrait, and fits otherwise."
+  "Crops or fits, depending on the shape of the image, upright and after the trim, and the shape of the canvas. When both are landscape or both are portrait, it crops, as `CROP` does. Otherwise it fits, as `FIT` does, with nothing added around the image. A square counts as landscape, so on a `1:1` canvas a landscape or square image is cropped and a portrait one is fitted. With `enlarge` false, an image that's cropped and doesn't cover the canvas comes out smaller than the canvas, in the canvas's shape."
   AUTO
 }
 

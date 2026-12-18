@@ -38,6 +38,7 @@ Call `PUT /v1/assets/{dataSourceId}` with the entry key of an asset that has a f
 
 - The current file stays live until the entry switches to the new one, a moment after `/complete`. Its `publicUrl`, thumbnail and details don't change until then.
 - Every replace gives the asset a new `publicUrl`, so you don't need to purge any cache.
+- Sending `PUT` again before you call `/complete` returns the same upload link. After you call `/complete` but before the entry switches to the new file, `PUT` answers `409` for the whole call, names those entry keys, and writes nothing. Wait a few seconds and send it again.
 - Occtoo deletes the previous file after the switch.
 - A property you send is set, `null` clears it, and a property you leave out keeps its value.
 
@@ -59,6 +60,12 @@ A filename is at most 200 characters. It can't contain `/`, `\`, `..`, or contro
 
 ## Responses and errors
 
-Batch operations return `200` with the keys that worked and a `failed` map from entry key to reason. One bad asset does not fail the whole call. `DELETE` returns `204`.
+Batch operations return `200` with the keys that worked and a `failed` map from entry key to reason. `DELETE` returns `204`.
+
+These cases fail the whole call instead:
+
+- A `POST` with an entry key that already has an asset answers `409`. Use `PUT` to create or replace it.
+- A property that breaks the rules answers `400` and is listed under `errors` as `assets[i].properties[j]`. Nothing is written.
+- `PUT` checks the whole request before it writes anything. A `folderId` that doesn't exist answers `409`, and so does a replace that's still switching (see [Replacing a file](#replacing-a-file)).
 
 Errors use [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`). A `400` lists the invalid fields under `errors`. Retry `429` and `5xx` responses with exponential backoff, and respect `Retry-After` when it is present.

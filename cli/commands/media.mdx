@@ -82,22 +82,27 @@ occtoo media delete productImages hero sku-123 --yes
 
 ```bash
 occtoo media convert hero.jpg --preset web-large --preset thumbnail
-occtoo media convert hero.jpg --size 1200 --format webp --quality 80
-occtoo media convert hero.png --size 800 --mode fill-background --padding 5 --background FFFFFF
+occtoo media convert shoe.jpg --mode fill-background --padding 10 --trim --minimum-size 1200 --format png --quality 100
+occtoo media convert living-room.jpg --size 4000 --minimum-size 1200 --format jpg --quality 90 --metadata none
 ```
 
-Converts an image with one or more stored presets, or with parameters you give, and saves the result next to it. The result is named `<name>-<preset>.<format>`, or `<name>-converted.<format>` without a preset.
+Converts an image with one or more stored presets, or with the parameter flags, and saves each result next to it once its conversion finishes. The result is named `<name>-<preset>.<format>`, or `<name>-converted.<format>` without a preset. Without `--preset`, the flags you leave out take their defaults. See [Conversion settings](/api-reference/media/conversion-settings) for what each setting does and how they combine.
 
 | Flag | Description |
 | --- | --- |
-| `--preset <PRESET>` | Convert with this preset. Repeat for several results |
-| `--size <SIZE>` | Longer side of the result in pixels, from 1 to 8000. Converts without a preset |
-| `--mode <MODE>` | How the image is placed on the canvas. `fit` (default) scales to fit. `fill-background` fits inside the canvas minus padding and fills the rest. `crop` fills the canvas and crops from the center. `auto` crops when the image and canvas have the same orientation, and fits otherwise |
+| `--preset <PRESET>` | Convert with this preset. Repeat for several results. Can't be combined with the other conversion flags |
+| `--size <SIZE>` | Longer side of the canvas in pixels, from 1 to 8000. Needed with `--mode crop` and `--mode auto` |
+| `--mode <MODE>` | How the image is placed on the canvas. `fit` (default) scales it to fit inside the canvas. `fill-background` centers it with padding around it and fills the rest of the canvas. `crop` fills the canvas and crops from the center. `auto` crops when the image and canvas have the same orientation, and fits otherwise |
 | `--ratio <RATIO>` | The canvas as `width:height`. Default `1:1` |
 | `--format <FORMAT>` | `jpg`, `png` or `webp`. Default `webp` |
 | `--quality <QUALITY>` | From 1 to 100. Default `85` |
-| `--padding <PADDING>` | Padding on each side in percent, from 0 to 49. Needed with `--mode fill-background` |
+| `--padding <PADDING>` | Padding on each side, as a percentage of the image's longer side, from 0 to 100. Needed with `--mode fill-background` |
 | `--background <HEX>` | Color behind transparent areas and padding, as six hex digits, such as `FFFFFF` |
+| `--enlarge` | Scale up an image that is smaller than the canvas. Needs `--size` |
+| `--trim` | Cut off edges that are only background |
+| `--minimum-size <PIXELS>` | The shortest side the result may have, from 1 to 8000. A smaller result fails the conversion |
+| `--metadata <copyright\|none>` | Which metadata of the original the result keeps. Default `copyright` |
+| `--color-profile <none\|srgb>` | Which color profile the result embeds. Default `none` |
 | `--out <FOLDER>` | Folder to save the results in. Default: the folder of the image |
 
 ## Conversion presets
@@ -112,23 +117,25 @@ echo '{"displayName": "Web XL"}' | occtoo media presets edit web-large
 occtoo media presets delete web-large --yes
 ```
 
-JSON for `create`. `paddingPercent` and `background` are optional:
+JSON for `create` uses the API's field names. `description` is optional free text of up to 500 characters. In `parameters`, only `mode`, `outputFormat` and `quality` are always required. Whether you need `targetSize`, `aspectRatio` and `paddingPercent` depends on the mode. `background`, `enlarge`, `trim`, `minimumSize`, `metadata` and `colorProfile` are optional. See [Conversion settings](/api-reference/media/conversion-settings) for each field.
 
 ```json
 {
   "id": "web-large",
   "displayName": "Web large",
+  "description": "Large images for the web",
   "parameters": {
     "mode": "Fit",
     "targetSize": 1600,
     "aspectRatio": "4:3",
+    "trim": true,
     "outputFormat": "Webp",
     "quality": 85
   }
 }
 ```
 
-- Modes: `Fit`, `FillBackground` (needs `paddingPercent`), `Crop`, `Auto`.
+- Modes: `Fit`, `FillBackground` (needs `paddingPercent`), `Crop`, `Auto`. `targetSize` is required only with `Crop` and `Auto`.
 - Formats: `Jpg`, `Png`, `Webp`.
 
-For `edit`, both `displayName` and `parameters` are optional. When you give `parameters`, they replace all current parameters.
+For `edit`, `displayName`, `description` and `parameters` are all optional. A field you leave out keeps its current value. Set `"description": null` to remove the description. When you give `parameters`, they replace all current parameters.

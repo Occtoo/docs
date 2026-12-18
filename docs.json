@@ -469,6 +469,8 @@
                 "openapi": "/api-reference/openapi/media.json",
                 "pages": [
                   "api-reference/media/overview",
+                  "api-reference/media/conversion-settings",
+                  "api-reference/media/preset-urls",
                   {
                     "group": "Image conversions",
                     "pages": [
@@ -1187,6 +1189,10 @@
     {
       "source": "/guides/studio/destinations/update-a-version",
       "destination": "/guides/studio/destinations/publish-a-destination"
+    },
+    {
+      "source": "/api-reference/ingest/typed-source-entries",
+      "destination": "/api-reference/ingest/overview#typed-source-entries"
     }
   ]
 }

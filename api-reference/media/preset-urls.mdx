@@ -1,0 +1,95 @@
+---
+title: "Presets in media URLs"
+sidebarTitle: "Preset URLs"
+description: "Serve a media file converted by a conversion preset from its public URL. How you get the URL, what it returns while the conversion runs and after, and how it's cached."
+---
+
+A media file's `publicUrl` can apply a [conversion preset](/api-reference/media/overview#conversion-presets). Add the preset's id and version to the URL, and Occtoo converts the file the first time the URL is requested. After that, the CDN serves the converted image.
+
+## Get a preset URL
+
+<Steps>
+  <Step title="Assign the preset to a media source">
+    Call `assignConversionPreset` in the [GraphQL API](/api-reference/graphql/overview) with the source's global id and the preset's raw id. Each entry of the source then gets the source property `occtoosysconversion<presetId>`. Its value is the entry file's preset URL.
+  </Step>
+  <Step title="Bind the property on a card definition">
+    Bind `occtoosysconversion<presetId>` on a card definition like any other source property. The URL then reaches your cards and destination endpoints.
+  </Step>
+</Steps>
+
+```graphql
+mutation {
+  assignConversionPreset(input: {
+    dataSourceId: "<global id of the media source>"
+    presetId: "product-square"
+  }) {
+    dataSourceProperty { id isSystem }
+    errors { ... on GraphQlError { code message } }
+  }
+}
+```
+
+The property stores nothing. Occtoo computes its value when you read it. Only image files under 2 GiB get a value: JPEG, PNG, GIF, WebP, TIFF, AVIF, HEIC, and HEIF, or a file stored as `application/octet-stream` with one of their extensions.
+
+- `DataSource.conversionPresets` lists the presets assigned to a source.
+- `unassignConversionPreset` removes a preset from a source by deleting its source property. No entries change. It fails when the preset isn't assigned, or when a card definition uses the property, archived card definitions included.
+- Both mutations need the `write:sources` scope. Each item of `conversionPresets` needs `read:media`.
+
+You can also build the URL yourself from a file's `publicUrl`, the preset's `presetId`, and its current `version`.
+
+## The URL
+
+A preset URL is the file's `publicUrl` with two query parameters:
+
+```text
+{publicUrl}?preset={presetId}&v={version}
+```
+
+For example, with the preset `product-square` at version 1:
+
+```text
+https://cdn.occtoo-media.com/24885f4e-9f70-44ad-870e-d18362a20b2b/6601c9e3-b4df-4610-ba0c-cfeb29432a63/my-media-file-name.png?preset=product-square&v=1
+```
+
+- `v` is the preset's `version`. It goes up by one when the preset's `parameters` change. Whether you change them in REST or in GraphQL, every source that has the preset's property then moves to the new version, so the property gives the new URL.
+- A new version is a new URL, so no cache serves an earlier conversion for it. A deleted preset that you create again starts at the version after its last one, so its URLs never match the old ones.
+- The file name in the URL keeps the original's extension. The response is in the preset's `outputFormat`.
+- A URL with an older version can return that version's conversion if it was made before. Otherwise, and for an unknown preset or version, you get the original file, uncached.
+- The preset is applied only when `preset` and `v` are the URL's only image parameters. If you add other image size or format parameters, the preset isn't applied.
+
+## What a request returns
+
+A preset URL converts images: JPEG, PNG, GIF, WebP, TIFF, AVIF, HEIC, and HEIF originals under 2 GiB. It doesn't convert any other file, including videos, PDFs, and office documents.
+
+| When | You get | Cached |
+| --- | --- | --- |
+| The conversion already exists. | The converted image. | Yes |
+| The conversion finishes within 10 seconds of the request. | The converted image. | Yes |
+| The conversion takes longer than 10 seconds, or fails. | The original. | No |
+| The original is 50 MiB or larger. | The original. The conversion runs without the request waiting for it. | No |
+| The file can't be converted for the URL. See [When a preset can't convert a file](#when-a-preset-cant-convert-a-file). | The original. | Yes |
+
+When the request doesn't wait for the conversion to finish, or the conversion fails, you get the original with `Cache-Control: no-store`. A later request gets the conversion once it's done.
+
+The original stands in only when it's an image browsers display (JPEG, PNG, GIF, WebP, AVIF, SVG, or BMP), under 2 GiB, and Occtoo hasn't found it broken or impossible to convert. Without such a stand-in, the URL returns `404` where the table says original. A TIFF or HEIC original, for example, returns `404` until its conversion is done.
+
+A `HEAD` request never starts a conversion. Until the conversion exists, it returns `404`, unless an earlier `GET` was already answered with a cacheable original. Then it returns the original. The CDN keeps the cached original per location, so a `HEAD` request gets it only when the same location answered the `GET` within about 4 hours. Elsewhere it still returns `404`. For an unknown preset or version, a `HEAD` request returns `404`, though a `GET` serves the original.
+
+## When a preset can't convert a file
+
+When a conversion fails because of `minimumSize`, Occtoo remembers that preset version for the file:
+
+- Later requests for that URL get the original right away, cacheable, if the file has a stand-in (see above). If it has none, they get a lasting `404`. No new conversion runs.
+- Other presets of the same file still convert.
+- Occtoo tries the file again when the preset gets a new version.
+
+A conversion that fails for another reason isn't remembered for the preset: you get the original uncached, and the next request tries again. If Occtoo finds the file itself broken or impossible to convert, the URL returns a lasting `404`.
+
+A file that a preset URL can never convert gets the same answer every time. An SVG or BMP returns the original, cacheable. A file without a stand-in, such as a video, PDF, or office document, returns a lasting `404`.
+
+## Caching
+
+- The CDN and browsers cache converted images. Because new parameters give a new URL, the image behind a URL never changes.
+- The response to a request whose conversion is still running or fails has `Cache-Control: no-store`, and so does the original for an unknown preset or version.
+- The original served for a preset that can't convert the file, and a lasting `404`, are cached by the CDN and browsers for about 4 hours.
+- After you delete a file, its URLs can stay reachable from the CDN cache for up to about 30 days.
