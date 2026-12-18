@@ -1189,6 +1189,10 @@
     {
       "source": "/guides/studio/destinations/update-a-version",
       "destination": "/guides/studio/destinations/publish-a-destination"
+    },
+    {
+      "source": "/api-reference/ingest/typed-source-entries",
+      "destination": "/api-reference/ingest/overview#typed-source-entries"
     }
   ]
 }
