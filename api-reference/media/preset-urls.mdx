@@ -73,23 +73,23 @@ When the request doesn't wait for the conversion to finish, or the conversion fa
 
 The original stands in only when it's an image browsers display (JPEG, PNG, GIF, WebP, AVIF, SVG, or BMP), under 2 GiB, and Occtoo hasn't found it broken or impossible to convert. Without such a stand-in, the URL returns `404` where the table says original. A TIFF or HEIC original, for example, returns `404` until its conversion is done.
 
-A `HEAD` request never starts a conversion. It returns `404` until the conversion exists.
+A `HEAD` request never starts a conversion. Until the conversion exists, it returns `404`, or the original when a `GET` has already been answered with it.
 
 ## When a preset can't convert a file
 
 When a conversion fails because of `minimumSize`, Occtoo remembers that preset version for the file:
 
-- Later requests for that URL get the original at once, cacheable, and no new conversion runs.
+- Later requests for that URL get the original right away, cacheable, if the file has a stand-in (see above). If it has none, they get a lasting `404`. No new conversion runs.
 - Other presets of the same file still convert.
 - Occtoo tries the file again when the preset gets a new version.
 
-A conversion that fails for another reason isn't remembered. You get the original uncached, and the next request tries again.
+A conversion that fails for another reason isn't remembered for the preset: you get the original uncached, and the next request tries again. If Occtoo finds the file itself broken or impossible to convert, the URL returns a lasting `404`.
 
 A file that a preset URL can never convert gets the same answer every time. An SVG or BMP returns the original, cacheable. A file without a stand-in, such as a video, PDF, or office document, returns a lasting `404`.
 
 ## Caching
 
 - The CDN and browsers cache converted images. Because new parameters give a new URL, the image behind a URL never changes.
-- An unfinished or failed conversion is never cached. The original you get in its place has `Cache-Control: no-store`, and so does the original for an unknown preset or version.
+- The response to a request whose conversion is still running or fails has `Cache-Control: no-store`, and so does the original for an unknown preset or version.
 - The original served for a preset that can't convert the file, and a lasting `404`, are cached by the CDN and browsers for about 4 hours.
 - After you delete a file, its URLs can stay reachable from the CDN cache for up to about 30 days.
