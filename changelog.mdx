@@ -47,9 +47,17 @@ rss: true
   - Every converted image is 8-bit sRGB.
   - A PNG at `quality` 100 is now lossless, and much larger. From 1 to 99, it's still reduced to 256 colors.
 
-  When you use a preset in a media file URL and the preset can't convert a file because of `minimumSize`, the URL now serves the original. The URL tries the conversion again when the preset gets a new version.
+  Presets in media file URLs now also convert TIFF, AVIF, HEIC and HEIF originals under 2 GiB. The request waits for the conversion only when the original is under 50 MiB.
+
+  If a preset in a media file URL can't convert a file because of `minimumSize`, the URL now serves the original when it's an image browsers display (JPEG, PNG, GIF, WebP, AVIF, SVG or BMP). Otherwise it returns `404`. The URL tries the conversion again when the preset gets a new version.
 
   See [Conversion settings](/api-reference/media/conversion-settings) and [Presets in media URLs](/api-reference/media/preset-urls).
+
+  ## Replacing asset files
+
+  When you replace an asset's file, the asset now keeps its current file until the new one is completed and switched onto the entry. Every replace gives the asset a new `publicUrl`.
+
+  A `PUT` can answer `409` while an earlier replace of the same entry key is still switching. Wait a few seconds and try again. See [Replacing a file](/api-reference/assets/overview#replacing-a-file).
 </Update>
 
 <Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]}>
