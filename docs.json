@@ -470,6 +470,7 @@
                 "pages": [
                   "api-reference/media/overview",
                   "api-reference/media/conversion-settings",
+                  "api-reference/media/preset-urls",
                   {
                     "group": "Image conversions",
                     "pages": [

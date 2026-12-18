@@ -129,6 +129,8 @@ When the shorter side would be smaller, the conversion fails. A convert job then
 The converted image would be 1,003 × 1,003 px. It must be at least 1,200 px a side.
 ```
 
+If you use a preset in a media file URL and the converted image would be smaller than `minimumSize`, the URL serves the original file instead of failing. See [Presets in media URLs](/api-reference/media/preset-urls#when-a-preset-cant-convert-a-file).
+
 ## Output
 
 Every conversion outputs an 8-bit sRGB image, greyscale images included. A CMYK image without a color profile is read as FOGRA39 (coated).

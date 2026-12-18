@@ -46,7 +46,9 @@ rss: true
   - In REST, if the mode requires `targetSize` or `aspectRatio` and you leave it out, the response is now `400` with the field under `errors`. Before, it was a `400` without `errors`.
   - Every converted image is 8-bit sRGB.
 
-  See [Conversion settings](/api-reference/media/conversion-settings).
+  When you use a preset in a media file URL and the preset can't convert a file because of `minimumSize`, the URL now serves the original. The URL tries the conversion again when the preset gets a new version.
+
+  See [Conversion settings](/api-reference/media/conversion-settings) and [Presets in media URLs](/api-reference/media/preset-urls).
 </Update>
 
 <Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]}>

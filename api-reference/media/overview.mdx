@@ -58,6 +58,8 @@ A preset saves `parameters` under an `id`, so you can convert with `preset` inst
 - `version` starts at 1 and goes up by one when `parameters` change. A change to only `displayName` or `description` keeps it.
 - You cannot delete a preset that a card definition uses. The request returns `409`.
 
+Presets also work on media file URLs. See [Presets in media URLs](/api-reference/media/preset-urls).
+
 ## Authentication
 
 The tenant comes from the credential. Send an [Application access token](/api-reference/authentication/application-token) as `Authorization: Bearer <token>`, or an organization API key as `x-api-key`.
