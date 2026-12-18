@@ -4960,7 +4960,7 @@ type MarkNotificationAsSeenPayload {
   notification: Notification
 }
 
-"Computes a source property's value from a Media conversion preset: the file's public URL with the preset applied, for image files (JPEG, PNG, GIF, WebP, TIFF, AVIF, HEIC) under 2 GiB. Nothing is stored; `assignConversionPreset` adds it."
+"Computes a source property's value from a Media conversion preset: the file's public URL with the preset applied, for image files (JPEG, PNG, GIF, WebP, TIFF, AVIF, HEIC, HEIF) under 2 GiB. Nothing is stored; `assignConversionPreset` adds it."
 type MediaConversionCapability implements PropertyCapability {
   "Source property data types the capability works with."
   applicableTo: [PropertyDataType!]!

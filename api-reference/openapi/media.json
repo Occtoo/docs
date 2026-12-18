@@ -1259,7 +1259,7 @@
             "format": "int32"
           }
         },
-        "description": "Conversion parameters. A missing `mode`, `outputFormat` or `quality`, or a malformed `aspectRatio` or `background`, fails the body read with a plain `400` that has no `errors` member. Every other rule, including when `targetSize`, `aspectRatio` and `paddingPercent` must be set, is checked after that, and a failure names the field under `errors`."
+        "description": "Conversion parameters. A missing required field, or a malformed `aspectRatio` or `background`, answers\n`400` without details. Every other rule, including which modes need `targetSize`, `aspectRatio` and\n`paddingPercent`, answers `400` with the field under `errors`."
       },
       "ConversionPresetResponse": {
         "required": [
