@@ -66,14 +66,14 @@ A preset URL converts images: JPEG, PNG, GIF, WebP, TIFF, AVIF, HEIC, and HEIF o
 | The conversion already exists. | The converted image. | Yes |
 | The conversion finishes within 10 seconds of the request. | The converted image. | Yes |
 | The conversion takes longer than 10 seconds, or fails. | The original. | No |
-| The original is too large to wait for. | The original. The conversion runs without the request waiting for it. | No |
+| The original is 50 MiB or larger. | The original. The conversion runs without the request waiting for it. | No |
 | The file can't be converted for the URL. See [When a preset can't convert a file](#when-a-preset-cant-convert-a-file). | The original. | Yes |
 
 When the request doesn't wait for the conversion to finish, or the conversion fails, you get the original with `Cache-Control: no-store`. A later request gets the conversion once it's done.
 
 The original stands in only when it's an image browsers display (JPEG, PNG, GIF, WebP, AVIF, SVG, or BMP), under 2 GiB, and Occtoo hasn't found it broken or impossible to convert. Without such a stand-in, the URL returns `404` where the table says original. A TIFF or HEIC original, for example, returns `404` until its conversion is done.
 
-A `HEAD` request never starts a conversion. Until the conversion exists, it returns `404`, unless an earlier `GET` was already answered with a cacheable original. In that case it returns the original.
+A `HEAD` request never starts a conversion. Until the conversion exists, it returns `404`, unless an earlier `GET` was already answered with a cacheable original. Then it returns the original. The CDN keeps the cached original per location, so a `HEAD` request gets it only when the same location answered the `GET` within about 4 hours. Elsewhere it still returns `404`. For an unknown preset or version, a `HEAD` request returns `404`, though a `GET` serves the original.
 
 ## When a preset can't convert a file
 

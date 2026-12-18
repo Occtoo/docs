@@ -28,7 +28,9 @@ https://api.occtoo.com
 
 Upload links and download links are valid for 1 hour. Occtoo deletes originals and converted images after one day.
 
-You can convert images, videos, PDFs, and office documents (docx, xlsx, pptx, odt, ods, odp). A video is converted from its middle keyframe, a PDF from its first page, and an office document from the preview image saved in the file. Any other original, and an office document without a preview, ends the job as `Failed`.
+You can convert images (JPEG, PNG, GIF, WebP, TIFF, AVIF, HEIC, and HEIF), videos (MP4 and M4V, QuickTime, WebM, Matroska, and 3GP), PDFs, and office documents (docx, xlsx, pptx, odt, ods, odp). Occtoo reads the type from the file's content, not its name. A video is converted from its middle keyframe, a PDF from its first page, and an office document from the preview image saved in the file. Any other original ends the job as `Failed`. That includes a BMP or an SVG, and an office document without a preview.
+
+A large image can fail even under 2 GiB. If converting it needs more memory than the conversion limit allows, the job ends as `Failed`, and `error` gives the memory needed and the limit.
 
 ## Conversion parameters
 
@@ -56,7 +58,7 @@ A preset saves `parameters` under an `id`, so you can convert with `preset` inst
 - `id` starts with a lowercase letter and can contain lowercase letters, digits, `_`, and `-`, up to 64 characters. You cannot change it.
 - `description` is optional free text of up to 500 characters. Leaving it out when you replace a preset clears it.
 - `version` starts at 1 and goes up by one when `parameters` change. A change to only `displayName` or `description` keeps it.
-- You cannot delete a preset that a card definition uses. The request returns `409`.
+- Deleting a preset removes its `occtoosysconversion<presetId>` property from every source it's [assigned](/api-reference/media/preset-urls#get-a-preset-url) to. You cannot delete a preset that a card definition uses, archived card definitions included. The request returns `409`.
 
 Presets also work on media file URLs. See [Presets in media URLs](/api-reference/media/preset-urls).
 

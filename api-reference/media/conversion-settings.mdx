@@ -79,7 +79,7 @@ When a rule fails:
 
 An image with transparency loses only the fully transparent rows and columns at its edges. Any other image loses the edge rows and columns whose pixels all exactly match its top-left pixel.
 
-An image that is all background isn't trimmed, and neither is one that would be under 3 px on a side after trimming.
+An image that is all background, or already under 3 px on a side, isn't trimmed. A trim can leave a line 1 px wide. With `Fit`, the trim happens after scaling, so the scaled image's size is the one checked.
 
 <Note>
   JPEG noise in the background breaks the exact match, so many JPEGs are trimmed little or not at all.
