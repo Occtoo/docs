@@ -4,7 +4,7 @@ description: "New features, improvements, and fixes across the Occtoo platform"
 rss: true
 ---
 
-<Update label="December 2026" tags={["CLI","MCP","Studio","Catalog","Destinations","Segments"]} >
+<Update label="December 2026" tags={["CLI","MCP","Studio","Catalog","Destinations","Segments","Media"]} >
   ## Occtoo CLI
 
   Work with Occtoo from your terminal, scripts and CI with the new `occtoo` command. Sign in through the browser with `occtoo auth login`, or set an application or API key in environment variables for CI. Every command prints a table for people and JSON with `--output json`, and takes JSON input instead of prompts when it runs in a script.
@@ -32,6 +32,21 @@ rss: true
   ## Data map
 
   See how data flows through Occtoo in one graph: data providers, data sources, cards, endpoints, and consumers. Open the data map from the icon next to the name on a destination, source, card, or segment page. Click a node to highlight its chain and list its connections, with links to each item's page. On a destination, pick one, several, or all endpoints to show.
+
+  ## Image conversion settings
+
+  Image conversions and conversion presets have five new settings. `trim` cuts off edges that are only background. `enlarge` decides whether an image smaller than the canvas is scaled up. `minimumSize` fails the conversion when the result would be too small. `metadata` chooses between keeping the copyright and author fields and keeping nothing. `colorProfile` embeds an sRGB profile. `targetSize` is now optional with `Fit` and `FillBackground`, and `aspectRatio` with `Fit`.
+
+  Existing presets and conversions change in a few ways:
+
+  - `targetSize` can be `null` in responses.
+  - A small image is no longer scaled up unless `enlarge` is `true`. `Crop` then keeps the canvas's shape: a 1000 × 600 image on an 800 × 800 canvas gave 800 × 800 and now gives 600 × 600.
+  - `paddingPercent` is now a percentage of the image's longer side, from 0 to 100. 10 on a 1200 × 1200 canvas used to leave 960 px for the image and now leaves 1000 px.
+  - `FillBackground` without `background` fills the canvas with the image's own background.
+  - A REST `400` for invalid settings now names the field under `errors`.
+  - Every converted image is 8-bit sRGB.
+
+  See [Conversion settings](/api-reference/media/conversion-settings).
 </Update>
 
 <Update label="November 2026" tags={["Platform","API","Events","Managed tags","Studio","Sources","Media","Destinations"]}>

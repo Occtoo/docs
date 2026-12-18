@@ -34,17 +34,24 @@ You can convert images, videos, PDFs, and office documents (docx, xlsx, pptx, od
 
 | Field | What it does |
 | --- | --- |
-| `mode` | `Fit` keeps the proportions inside the canvas. `FillBackground` fits the image inside the padding and fills the rest with `background`. `Crop` fills the canvas and crops from the center. `Auto` crops when the image and canvas have the same orientation, and fits otherwise. |
-| `targetSize` | The longer side of the canvas in pixels, from 1 to 8000. |
-| `aspectRatio` | The canvas as `width:height`, for example `1:1` or `4:3`. Each side is a whole number from 1 to 100. |
-| `paddingPercent` | Padding on each side as a percentage of `targetSize`, from 0 to 49. Required with `FillBackground` and not allowed with other modes. |
-| `background` | Optional color as six hex digits without `#`, for example `FFFFFF`. |
-| `outputFormat` | `Jpg`, `Png`, or `Webp`. |
-| `quality` | From 1 to 100. |
+| `mode` | How the image is placed on the canvas. `Fit` fits it inside the canvas. `FillBackground` adds padding and fills the rest of the canvas. `Crop` covers the canvas and crops from the center. `Auto` crops or fits, depending on the shapes of the image and the canvas. Required. |
+| `targetSize` | The canvas's longer side in pixels, from 1 to 8000. Optional with `Fit` and `FillBackground`, where the image isn't scaled without it. Required with `Crop` and `Auto`. |
+| `aspectRatio` | The canvas as `width:height`, for example `1:1` or `4:3`. Each side is a whole number from 1 to 100. Optional with `Fit`, where it defaults to `1:1`, and required with other modes. |
+| `paddingPercent` | Padding on each side as a percentage of the image's longer side, from 0 to 100. Required with `FillBackground` and not allowed with other modes. |
+| `background` | Optional color as six hex digits without `#`, for example `FFFFFF`. Without it, the image's own background is used. |
+| `outputFormat` | `Jpg`, `Png`, or `Webp`. Required. |
+| `quality` | From 1 to 100. For PNG, 100 is lossless. Required. |
+| `metadata` | `Copyright` keeps the copyright and author fields, and is the default. `None` keeps no metadata. |
+| `colorProfile` | `None` embeds no profile, and is the default. `Srgb` embeds an sRGB profile. |
+| `enlarge` | Whether an image smaller than the canvas is scaled up. `false` by default. `true` needs `targetSize`. |
+| `trim` | Whether edges that are only background are cut off. `false` by default. |
+| `minimumSize` | The shortest side the converted image may have, from 1 to 8000. A smaller result fails the conversion. |
+
+See [Conversion settings](/api-reference/media/conversion-settings) for each setting's rules and what it does to the image.
 
 ## Conversion presets
 
-A preset saves `parameters` under an `id`, so you can convert with `preset` instead of sending the parameters each time. Manage presets under `/v1/conversion-presets`.
+A preset saves `parameters` under an `id`, so you can convert with `preset` instead of sending the parameters each time. Manage presets under `/v1/conversion-presets`. A preset's `parameters` use the same [conversion settings](/api-reference/media/conversion-settings).
 
 - `id` starts with a lowercase letter and can contain lowercase letters, digits, `_`, and `-`, up to 64 characters. You cannot change it.
 - `description` is optional free text of up to 500 characters. Leaving it out when you replace a preset clears it.
@@ -69,7 +76,7 @@ Errors use [Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`applicati
 
 | Status | Meaning |
 | --- | --- |
-| `400` | The request failed validation, for example invalid `parameters`, or both or neither of `preset` and `parameters`. |
+| `400` | The request failed validation, for example invalid `parameters`, or both or neither of `preset` and `parameters`. Validation errors name the field under `errors`. |
 | `401` | The credential is missing or invalid. |
 | `403` | The credential lacks the required scope. |
 | `404` | The conversion, job, or preset does not exist, or the files were already deleted. |

@@ -469,6 +469,7 @@
                 "openapi": "/api-reference/openapi/media.json",
                 "pages": [
                   "api-reference/media/overview",
+                  "api-reference/media/conversion-settings",
                   {
                     "group": "Image conversions",
                     "pages": [

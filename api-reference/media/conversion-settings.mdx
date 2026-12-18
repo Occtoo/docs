@@ -1,0 +1,232 @@
+---
+title: "Conversion settings"
+description: "Every image conversion setting: what it does, its values and default, how settings combine, and what each step does to the image."
+---
+
+These settings decide how an image is converted: the canvas, how the image sits on it, and the output file. You use the same settings in three places:
+
+- `parameters` of a conversion preset, under `/v1/conversion-presets`.
+- `parameters` of `POST /v1/image-conversions/{id}/convert`.
+- `ConversionParametersInput` in the GraphQL API, which returns them as `ConversionParameters`.
+
+See [Media](/api-reference/media/overview) for the conversion flow and presets, and the [GraphQL API](/api-reference/graphql/overview) for GraphQL.
+
+<Note>
+  This page uses the REST spellings of values, such as `FillBackground`, `Copyright`, and `Srgb`. GraphQL spells the same values in upper snake case: `FILL_BACKGROUND`, `COPYRIGHT`, `SRGB`.
+</Note>
+
+## Settings
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `mode` | `Fit`, `FillBackground`, `Crop`, `Auto` | Required | How the image is placed on the canvas. See [Modes](#modes). |
+| `targetSize` | 1 to 8000 | None | The canvas's longer side in pixels. Without it, the image isn't scaled. Responses return `null` when it isn't set. |
+| `aspectRatio` | `width:height`, each side a whole number from 1 to 100 without leading zeros, for example `4:3` | `1:1` with `Fit`, required otherwise | The canvas's shape. With `targetSize` 2000 and `4:3`, the canvas is 2000 × 1500. Responses always return it. |
+| `paddingPercent` | 0 to 100 | None | Padding on each side, as a percentage of the image's longer side. |
+| `background` | Six hex digits without `#`, for example `FFFFFF` | None | The color of the area added around the image, and the color transparency is flattened onto. Lowercase is stored as uppercase. Without it, the image's own background is used. See [`FillBackground`](#fillbackground). |
+| `outputFormat` | `Jpg`, `Png`, `Webp` | Required | The file format of the converted image. |
+| `quality` | 1 to 100 | Required | The output quality. For PNG, 100 is lossless. See [Output](#output). |
+| `metadata` | `Copyright`, `None` | `Copyright` | Which metadata of the original the converted image keeps. |
+| `colorProfile` | `None`, `Srgb` | `None` | Which color profile the converted image embeds. The pixels are sRGB either way. |
+| `enlarge` | `true`, `false` | `false` | Whether an image smaller than the canvas is scaled up. |
+| `trim` | `true`, `false` | `false` | Whether edges that are only background are cut off. See [Trim](#trim). |
+| `minimumSize` | 1 to 8000 | None | The shortest side the converted image may have, in pixels. A smaller result fails the conversion. See [Minimum size](#minimum-size). |
+
+Some settings depend on the mode:
+
+| Setting | `Fit` | `FillBackground` | `Crop` | `Auto` |
+| --- | --- | --- | --- | --- |
+| `targetSize` | Optional | Optional | Required | Required |
+| `aspectRatio` | Optional, `1:1` when left out | Required | Required | Required |
+| `paddingPercent` | Not allowed | Required | Not allowed | Not allowed |
+| `minimumSize` | Optional | Only without `targetSize` | Only with `enlarge` `false` | Optional |
+
+Every mode requires `outputFormat` and `quality`, and accepts `background`, `enlarge`, `trim`, `metadata`, and `colorProfile`.
+
+## Rules between settings
+
+- `enlarge` can be `true` only when you set `targetSize`.
+- `minimumSize` can't be set with `FillBackground` and a `targetSize`, or with `Crop` and `enlarge` `true`. Both always output the full canvas.
+- With a `targetSize`, `minimumSize` can't be larger than the canvas's shorter side. A `targetSize` of 2000 with `aspectRatio` `4:3` gives a 2000 × 1500 canvas, so `minimumSize` can be at most 1500.
+- With `FillBackground` and a `targetSize`, the padding must leave at least 1 px for the image. At `paddingPercent` 100, the canvas's shorter side must be at least 3 px.
+
+When a rule fails:
+
+- REST returns `400` with the field under `errors`. A missing `mode`, `outputFormat`, or `quality`, or a malformed `aspectRatio` or `background`, returns `400` without `errors`.
+- GraphQL returns a `ValidationError` in the payload's `errors` list, with the failing field, such as `Parameters.TargetSize`, in `details`. A malformed `aspectRatio` or `background` fails the whole request with a top-level error that names the field. See [Errors](/api-reference/graphql/conventions#errors).
+
+## How an image is converted
+
+<Steps>
+  <Step title="Trim">
+    With `trim` `true`, the image's empty edges are cut off. `Fit` trims after scaling. Every other mode trims first, so the canvas, the scale, and the padding follow the trimmed image.
+  </Step>
+  <Step title="Scale">
+    With a `targetSize`, the image is scaled down to fit the canvas, or to cover it with `Crop`. It keeps its proportions. It's scaled up only when `enlarge` is `true`. Without a `targetSize`, it keeps its own size.
+  </Step>
+  <Step title="Place on the canvas">
+    The mode pads, fills, or crops the image. See [Modes](#modes). When centering leaves an odd number of spare pixels, the extra one goes to the right and the bottom.
+  </Step>
+  <Step title="Check the minimum size">
+    With a `minimumSize`, the final size is checked. See [Minimum size](#minimum-size).
+  </Step>
+  <Step title="Encode">
+    The image is written in `outputFormat`, with the color profile and metadata you chose. See [Output](#output).
+  </Step>
+</Steps>
+
+### Trim
+
+An image with transparency loses only the fully transparent rows and columns at its edges. Any other image loses the edge rows and columns whose pixels all exactly match its top-left pixel.
+
+An image that is all background isn't trimmed, and neither is one that would be under 3 px on a side after trimming.
+
+<Note>
+  JPEG noise in the background breaks the exact match, so many JPEGs are trimmed little or not at all.
+</Note>
+
+### Modes
+
+#### `Fit`
+
+Scales the image to fit inside the canvas and keeps its proportions, so one or both sides can be shorter than the canvas. Nothing is added around the image.
+
+Without `targetSize`, the image keeps its own size and `aspectRatio` has no effect.
+
+#### `FillBackground`
+
+Places the image in the center of the canvas with `paddingPercent` around it, and fills the rest. The output is always the full canvas.
+
+- With `targetSize`, the image and its padding are scaled to fit the canvas. With `enlarge` `false`, a smaller image isn't scaled up and gets more background around it.
+- Without `targetSize`, the image keeps its own size. The canvas is the smallest one of shape `aspectRatio` that holds the image and its padding.
+
+For example, `paddingPercent` 10 on a 1200 × 1200 canvas leaves 1000 px for the image's longer side, with 100 px of padding on each side.
+
+The area around the image takes `background`. Without `background`, it takes the image's own background: transparent if the image has transparency, otherwise the color of its top-left pixel before the trim. A JPEG of an image with transparency is flattened onto white.
+
+#### `Crop`
+
+Scales the image to cover the canvas, keeps its proportions, and crops what's left over from the center.
+
+With `enlarge` `false`, an image that doesn't cover the canvas isn't scaled. The output is the largest area of the canvas's shape that fits in the image, cut from the center, so it's smaller than the canvas. For example, a 1000 × 600 image on an 800 × 800 canvas gives 600 × 600.
+
+#### `Auto`
+
+Crops or fits, depending on the shape of the image and the shape of the canvas. The image's shape is taken upright and after the trim.
+
+- When both are landscape, or both are portrait, it crops, as `Crop` does.
+- Otherwise it fits, as `Fit` does, with nothing added around the image.
+
+A square counts as landscape. On a `1:1` canvas, a landscape or square image is cropped and a portrait one is fitted. With `enlarge` `false`, a cropped image that doesn't cover the canvas comes out smaller than the canvas, in the canvas's shape.
+
+### Minimum size
+
+`minimumSize` is the shortest side the converted image may have. Exactly the minimum passes. The final size counts: after the trim, after a smaller image is cropped to the canvas's shape, and after a WebP is scaled down to its size limit.
+
+When the shorter side would be smaller, the conversion fails. A convert job then has `status` `Failed`, with the reason in `error`, for example:
+
+```text
+The converted image would be 1,003 × 1,003 px. It must be at least 1,200 px a side.
+```
+
+## Output
+
+Every conversion outputs an 8-bit sRGB image, greyscale images included. A CMYK image without a color profile is read as FOGRA39 (coated).
+
+- `colorProfile`: `None` embeds no profile, and software that reads the image treats it as sRGB, as browsers do. `Srgb` embeds an sRGB ICC profile, also when `metadata` is `None`.
+- `metadata`: `Copyright` keeps only the copyright and author fields: EXIF copyright and artist; XMP rights, creator, contributor, publisher, xmpRights, and Creative Commons fields; and the IPTC by-line, credit, and copyright notice. IPTC is kept only in a JPEG. Everything else is dropped. `None` keeps no metadata.
+- `quality` for PNG: 100 is lossless. From 1 to 99, the image is reduced to at most 256 colors, which makes the file much smaller. Every value from 1 to 99 gives the same file.
+- Size limits: a WebP over 16,383 px on a side is scaled down to that limit, padding included. A JPEG over 65,500 px on a side fails the conversion. Only an output without `targetSize` can reach these limits.
+
+<Note>
+  A PDF is rendered to fit 2000 × 2000 px before it's converted. Without `enlarge`, its output is never larger than that.
+</Note>
+
+## Examples
+
+### A packshot preset in GraphQL
+
+This preset trims the product, adds a tenth of its longer side as padding on each side, and centers it on a square. It writes a lossless PNG with an sRGB profile, and fails when the result would be under 1200 px a side.
+
+```graphql
+mutation {
+  createConversionPreset(input: {
+    id: "packshot"
+    displayName: "Packshot"
+    parameters: {
+      mode: FILL_BACKGROUND
+      aspectRatio: "1:1"
+      paddingPercent: 10
+      trim: true
+      minimumSize: 1200
+      outputFormat: PNG
+      quality: 100
+      colorProfile: SRGB
+    }
+  }) {
+    conversionPreset {
+      presetId
+      version
+      parameters { mode targetSize aspectRatio paddingPercent trim enlarge minimumSize metadata colorProfile }
+    }
+    errors { ... on GraphQlError { code message } }
+  }
+}
+```
+
+```json
+{
+  "data": {
+    "createConversionPreset": {
+      "conversionPreset": {
+        "presetId": "packshot",
+        "version": 1,
+        "parameters": {
+          "mode": "FILL_BACKGROUND",
+          "targetSize": null,
+          "aspectRatio": "1:1",
+          "paddingPercent": 10,
+          "trim": true,
+          "enlarge": false,
+          "minimumSize": 1200,
+          "metadata": "COPYRIGHT",
+          "colorProfile": "SRGB"
+        }
+      },
+      "errors": null
+    }
+  }
+}
+```
+
+A 3000 × 2000 image with a 1816 × 1528 product on white becomes 2179 × 2179. The trim leaves the product. The padding adds 10% of 1816 px on each side, and the smallest square that holds both is 2179 px. The area around the product is white, the color of the original's top-left pixel.
+
+### A lifestyle preset in REST
+
+This preset fits each image inside 4000 × 4000 px without enlarging it, trims it, and flattens any transparency onto black. It writes a JPEG at quality 100 without metadata, and fails when the shorter side would be under 1200 px.
+
+```http
+POST /v1/conversion-presets
+Content-Type: application/json
+
+{
+  "id": "environment",
+  "displayName": "Environment",
+  "parameters": {
+    "mode": "Fit",
+    "targetSize": 4000,
+    "trim": true,
+    "minimumSize": 1200,
+    "background": "000000",
+    "outputFormat": "Jpg",
+    "quality": 100,
+    "metadata": "None"
+  }
+}
+```
+
+| Status | When |
+| --- | --- |
+| `201` | The preset is created. |
+| `400` | A setting is out of range or can't be combined. The field is under `errors`. |
+| `409` | The `id` is in use. |
