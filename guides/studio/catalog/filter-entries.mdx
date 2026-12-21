@@ -1,23 +1,106 @@
 ---
 title: "Filter entries"
-description: "Narrow the entry list with the filter panel, and turn the result into a query segment."
+description: "Narrow the Catalog with the filter panel, combine filters with AND or OR, and turn the result into a query segment."
 ---
 
-Search only matches entry titles. To narrow the list on any other property — a colour, a price range, a status, a date, a relation — open the **Filter** panel from the toolbar.
+Search only matches entry titles. To narrow the list on anything else — a property value, when an entry last changed, a list of entry ids, a relation or a segment — open the **Filter** panel from the toolbar.
 
-![The filter panel open over the Catalog page](/images/guides/studio/catalog/catalog-filter-panel.png)
+![The filter panel with the Active filters view](/images/guides/studio/catalog/catalog-filter-panel.png)
 
-The panel lists the card's filterable properties on the left with **Last updated (system)** pinned at the top, and the value editor for the selected property on the right. The footer counts how many entries match before you commit, and **Apply** puts the filters on the list.
+## The filter panel
+
+The left side lists everything you can filter on, in sections:
+
+| Section | Holds |
+| --- | --- |
+| **System** | **Last updated** and **Entry id** |
+| **Properties** | The card's properties, grouped as on the card. Properties without a group sit under **General** |
+| **Relations** | The card's relations, when it has any |
+| **Segments** | One row per segment category used by the card, when there are any |
+
+Searching, collapsing, badges and greyed-out properties work as in the segment builder — see [The panel](/guides/studio/segments/filter-segment-entries#the-panel).
+
+The right side holds the editor for the selected item. The editors — operators, values, numbers, dates and true/false — are the same as when building a segment, and [Filter segment entries](/guides/studio/segments/filter-segment-entries) documents them. When the card's data is localized, **Localized content** in the panel header picks the language the values are read in.
+
+The footer counts the entries that match while you edit. **Apply** puts the filters on the list and closes the panel.
+
+<Warning>
+  Changes in the panel, including a **Localized content** switch, are a draft
+  until you press **Apply**. **Cancel**, or closing the panel any other way,
+  throws them away.
+</Warning>
+
+## Combine filters with AND or OR
+
+**Active filters**, at the top of the list, opens a view of every filter in the draft. Click a filter to edit it, or **×** to remove it. **Clear all filters** empties the draft — the list only changes once you apply.
+
+Property filters are listed first. Filters on **Last updated**, **Entry id**, relations and segments follow under **Always applied**.
+
+With two or more property filters, choose how they combine:
+
+- **Match all (AND)** — the default. An entry must match every property filter.
+- **Match any (OR)** — an entry must match at least one property filter.
+
+Filters under **Always applied** narrow the result either way. With **Category** is Jackets, **Gender** is Women and a **No relation** filter, **Match any** returns jackets and women's products — but only those without the relation.
+
+The choice is between properties. Within one property, the operator still decides whether an entry needs any or all of the selected values.
 
 <Info>
-This is the same panel used when building a segment. [Filter segment entries](/guides/studio/segments/filter-segment-entries) documents every operator, the number, date, boolean and relation editors, the **Localized content** selector, and why some properties are greyed out.
+  The counts next to property values reflect the other filters in the draft.
+  Under **Match any** they reflect only the always-applied filters, because the
+  other property filters widen the result instead of narrowing it.
 </Info>
 
-## What differs in Catalog
+## Filter by entry id
 
-- Filters are **not saved**. They live on the page while you are on it, and switching card clears them.
-- The **Filter** button carries a badge with the number of applied filters, so you can tell a filtered list from a full one.
-- The **Localized content** selector only appears when the card's sources carry languages. On a card with no localized data the panel has no language control at all.
+**System → Entry id** keeps or removes entries by id. Choose how in the mode selector:
+
+- **Include any of** — keep the entries whose id is in the list.
+- **Exclude any of** — leave out the entries whose id is in the list.
+- **Match** — keep the entries whose id matches one pattern, with `*` as a wildcard: `PRD-1002*` or `*-EU`. The pattern is applied when you press Enter or leave the field.
+
+For the two list modes, **Paste list** opens a dialog for the ids.
+
+![The Paste entry ids dialog with a duplicate removed and one id not found](/images/guides/studio/catalog/catalog-entry-id-paste.png)
+
+<Steps>
+<Step title="Paste the ids">
+Separate ids with commas or new lines — spaces and semicolons are not separators. Studio trims each id, drops empty ones and removes exact duplicates, then shows what it kept and what it removed.
+</Step>
+<Step title="Check the ids that were not found">
+Studio looks each id up on the current card and warns about the ones that do not exist. **Remove not found** drops them. Ids that are not found do not block the filter; they simply match nothing.
+</Step>
+<Step title="Select the ids">
+The **Select … ids** button adds every id to the list, ticked. Untick an id in the list to leave it out of the filter.
+</Step>
+</Steps>
+
+The dialog shows the first 100 ids as chips and counts the rest; there is no limit on how many you select.
+
+## Filter by relation or segment
+
+A relation filter checks whether an entry has the relation at all: **Any** (no filter), **Has relation** or **Has no relation**.
+
+A segment category lists its segments with a checkbox each. Tick segments to keep the entries that belong to at least one of them. Filters on two categories both apply, so an entry must be in a ticked segment of each. Segments show no entry counts.
+
+![The Segments section with one segment ticked](/images/guides/studio/catalog/catalog-filter-segments.png)
+
+Relation and segment filters are always applied, whichever way property filters combine.
+
+## Applied filters on the page
+
+Once applied, each filter appears as a chip under the toolbar, and the **Filter** button carries a badge with the number of filters.
+
+![Applied filters as chips under the Catalog toolbar](/images/guides/studio/catalog/catalog-filter-chips.png)
+
+- Click a chip to open the panel on that filter.
+- **×** on a chip removes the filter straight away.
+- **AND** or **OR** between property chips switches how they combine, straight away.
+- **Clear all** removes every filter.
+
+A chip names the filter and its first two values; hover it to see the rest.
+
+Applied filters are kept in the page address. Reloading the page keeps them, and a copied link opens the Catalog with the same filters. The search term and the language are not part of the link. Switching to another card clears the filters, the search and the selection.
 
 ## Turn a filtered list into a segment
 
@@ -25,12 +108,18 @@ Once at least one filter is applied, **Create query segment** appears next to **
 
 ![Create query segment next to a filtered result](/images/guides/studio/catalog/catalog-query-segment-focus.png)
 
+<Warning>
+  Query segments cannot hold **Entry id** or segment filters. With either
+  applied, **Create query segment** is disabled — remove those chips first.
+  **Match any** filters are fine.
+</Warning>
+
 <Steps>
 <Step title="Filter the list">
-Apply the filters that describe the entries you want. The entry count at the left of the toolbar is the size of the segment you are about to create.
+Apply the filters that describe the entries you want. The search term is not carried over, so clear it to see the count the segment will start with.
 </Step>
 <Step title="Press Create query segment">
-Studio opens the segment creation form with the card and your filters already filled in, at the **Segment details** step.
+Studio opens the segment creation form with the card, the language and your filters already filled in, at the **Segment details** step.
 </Step>
 <Step title="Name the segment and save">
 Fill in the name, description and tags. See [Create a segment](/guides/studio/segments/create-a-segment) for the rest of the form.
@@ -38,4 +127,3 @@ Fill in the name, description and tags. See [Create a segment](/guides/studio/se
 </Steps>
 
 A query segment keeps the criteria, not a list of ids — it re-evaluates as the data changes. To pin a fixed list of entries instead, select them in the list and see [Select entries](/guides/studio/catalog/select-entries).
-

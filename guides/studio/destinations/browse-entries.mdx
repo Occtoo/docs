@@ -1,0 +1,87 @@
+---
+title: "Browse endpoint entries"
+description: "See any entry exactly as an endpoint serves it, find what changed recently, and look an entry up by id."
+---
+
+The **Browse** tab shows the entries an endpoint serves, in the language you pick, without calling the API yourself. Use it to confirm that a change in a source reached the destination, or to check what a consumer receives for one entry.
+
+Browse is read-only. To change what an endpoint serves, edit its content on the **Endpoints** tab — see [Endpoint content](/guides/studio/destinations/endpoint-content).
+
+![The Browse tab with the entry list and an entry preview](/images/guides/studio/destinations/destination-browse.png)
+
+## Pick an endpoint and a language
+
+The selectors above the list decide what you are looking at:
+
+- **Endpoint** — every endpoint of this version, shown as name · identifier. Opening Browse from an endpoint card on **Overview**, or from **Browse** on the **Endpoints** tab, selects that endpoint for you.
+- **Language** — the languages of this version. Browse starts on the version's default language.
+
+Next to them, the cards and segments the endpoint is built from.
+
+The endpoint and the selected entry are kept in the page address, so you can send someone a link to one entry.
+
+<Info>
+  Browse also works on a version that is not published yet. A note above the
+  list reminds you that consumers cannot call it; the entries are the live data
+  as the version will serve it.
+</Info>
+
+## Find an entry
+
+The list on the left, **Recent changes**, holds every entry the endpoint serves, the most recently changed first. Its header counts the entries and how many changed today. Each row shows the entry's title — the card's **Name** display option, or the id when there is none — its id, and how long ago it changed.
+
+The first entry is selected when the list opens. Click a row to preview it, or use the up and down arrow keys to step through the list. More entries load as you scroll; the footer shows how many are loaded out of the total.
+
+Two controls narrow the list, and they combine:
+
+- **Search by id** — matches any part of the entry id, ignoring case. It does not search names or other properties.
+- **Changed** — keeps entries that changed in a period: a preset or a range of days picked in the calendar. **Changed: any time** removes it.
+
+![The Changed filter with its presets and calendar](/images/guides/studio/destinations/destination-browse-changed.png)
+
+The periods are read in your browser's time zone, and a range picked in the calendar runs to the end of its last day.
+
+**Refresh** reloads the list and the entry you are looking at.
+
+When an endpoint serves no entries at all, Browse says which card or segment it is built from, with **Open card** or **Open segment** to check it.
+
+## Read an entry
+
+The right side shows the selected entry as the endpoint serves it, in the selected language. The header gives its title, id, card and how long ago it changed. Under it is the URL that returns this entry from the API — the endpoint path with `?id=` and the entry id — with a copy control. The URL carries no `language`, so the API answers in the version's default language; add `&language=` and the code to get the language Browse shows.
+
+The entry has three tabs.
+
+### Properties
+
+A tree of every property with its value and type — string, number, boolean, date or list. Properties are labelled with their names from the card, in the selected language; hover a label to see the key the API returns.
+
+Nested objects and related entries are groups. A relation shows how many related entries it holds, and each related entry is titled by its name, title or id.
+
+![A relation group expanded in the property tree](/images/guides/studio/destinations/destination-entry-relations.png)
+
+- **Find property** — narrows the tree to properties whose label or key matches.
+- **Hide empty** — on by default. Hides properties with no value, including empty lists.
+- **Expand all** / **Collapse all** — opens or closes every group.
+- Hover a row to copy its value.
+
+The search, **Hide empty** and the open groups stay as they are when you move to another entry.
+
+### Metadata
+
+What Occtoo knows about the entry beyond its properties: **Id**, **Type**, **Language**, **Last updated**, **Segments** and **Segment tags**. **Last updated** is shown in your local time, followed by the raw UTC value.
+
+![The Metadata tab of an entry](/images/guides/studio/destinations/destination-entry-metadata.png)
+
+### JSON
+
+The JSON the endpoint returns for this entry. Its path in the API response, `$.results[0]`, sits above it with a copy control.
+
+![The JSON tab with Include @meta ticked](/images/guides/studio/destinations/destination-entry-json.png)
+
+Tick **Include @meta** to add the `@meta` block the API adds when called with `includeMeta=true`: id, type, language, timestamp, segments and segment tags. The block is rebuilt from the entry's metadata, and `@alias` is not part of it.
+
+<Info>
+  If a link points at an entry the endpoint no longer serves — for example,
+  after a segment change — the preview says the entry is not served by the
+  endpoint.
+</Info>

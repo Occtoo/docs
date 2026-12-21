@@ -51,9 +51,9 @@ Leaving the endpoint with unsaved changes prompts you to confirm, and answering 
 
 ## Rename a property for the API
 
-The info icon on a property row opens **Property details**. The top of the dialog is a read-only summary — card id, name, identifier, current alias, data type, and the facet settings. Below it are the editable fields.
+The info icon on a property row (**Property details**) opens a dialog named after the property. The top of the dialog is a read-only summary — card id, name, identifier, current alias, data type, and the facet settings. Below it are the editable fields.
 
-![The Property details dialog](/images/guides/studio/destinations/destination-property-dialog.png)
+![The dialog for a property](/images/guides/studio/destinations/destination-property-dialog.png)
 
 **Identifier alias** replaces the property's identifier in the API response, so an internal `prodStatusCode` can be served as `status`. Leave it empty to serve the identifier as-is.
 
@@ -67,7 +67,7 @@ An alias cannot be changed once the property has been published — renaming a f
 
 Facets return counts per value alongside the results, so a caller can build filters — "37 items in blue, 12 in red" — without a second query.
 
-In **Property details**, tick **Enable facet**. Two fields become available:
+In the property dialog, tick **Enable facet**. Two fields become available:
 
 - **Facet size** — how many distinct values are returned for this facet, 1 to 999.
 - **Facet header** — the label for the facet, one field per language on the destination. All of them are required once faceting is on.

@@ -1,0 +1,48 @@
+---
+title: "Data map"
+description: "Follow data from providers and sources through cards and segments to endpoints and consumers."
+---
+
+The data map is a graph of how data moves through Occtoo for one item: which data providers feed which sources, which cards shape them, and which endpoints serve them to consumers. Use it to see what a change will touch, or why an endpoint serves old data.
+
+Open it from the **Data map** icon next to the name in the breadcrumb of a destination, data source, card or segment page. It opens full screen; close it with **×** or Escape.
+
+![The data map of a destination](/images/guides/studio/data-map/data-map.png)
+
+## Reading the graph
+
+The graph runs left to right in columns: **Data providers**, **Data sources**, **Cards**, **Endpoints** and **Consumers**. Opened from a segment, it adds a **Segments** column between cards and endpoints. Each column header counts its boxes, and columns with nothing in them are left out.
+
+Each box sums up one item:
+
+| Box | Shows |
+| --- | --- |
+| Data provider | How many sources it feeds |
+| Data source | Its type, entry count and freshness badge — see [The source page](/guides/studio/sources/source-page) |
+| Card | Its property count and status |
+| Endpoint | Its path, and the segments that filter it |
+| Consumers | How many endpoints are served to third-party applications |
+
+When the endpoints on the map belong to more than one destination version, each endpoint box names its destination and version in place of its segments.
+
+The lines show what kind of link connects two boxes:
+
+- **Live data flow** — data moving into a source that is fresh, or out of an endpoint to consumers.
+- **Stale ingest** — a source whose entries have not changed for more than seven days. The source box turns orange too.
+- **Shaping reference · no data moves** — a card built on a source, a segment built on a card, or an endpoint built on a card or segment. These describe structure, not traffic.
+
+Drag or scroll to move around, and use the controls in the bottom-left corner to zoom or fit the whole graph.
+
+## Inspect an item
+
+Click a box to highlight its chain — everything upstream and downstream of it — and open a panel in the top-right corner.
+
+![A card selected on the data map, with its connections panel](/images/guides/studio/data-map/data-map-selected.png)
+
+The panel lists the item's connections grouped by kind; click one to jump to it on the map. Where it adds something the box does not show, the panel also gives the source's exact last entry change, or the destination an endpoint belongs to. The button at the bottom of the panel — **Open card**, **Open endpoint** and so on — takes you to the item's own page. Data providers and consumers have no page, and the item whose page you opened the map from needs none, so they have no button.
+
+Opened from a source, card or segment page, the map starts with that item selected.
+
+## Show some endpoints only
+
+On a destination, the map covers every endpoint of the open version. Pick endpoints in **All endpoints** at the top right to trace only those.
