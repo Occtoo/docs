@@ -57,6 +57,7 @@
                 "pages": [
                   "guides/studio/overview",
                   "guides/studio/key-concepts",
+                  "guides/studio/data-map",
                   {
                     "group": "Dashboard",
                     "pages": [
@@ -166,6 +167,8 @@
                       "guides/studio/destinations/find-destinations",
                       "guides/studio/destinations/create-a-destination",
                       "guides/studio/destinations/destination-page",
+                      "guides/studio/destinations/browse-entries",
+                      "guides/studio/destinations/monitor-requests-and-updates",
                       "guides/studio/destinations/create-an-endpoint",
                       "guides/studio/destinations/endpoint-content",
                       "guides/studio/destinations/endpoint-segments",

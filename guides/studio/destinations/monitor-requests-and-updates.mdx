@@ -1,0 +1,48 @@
+---
+title: "Monitor requests and updates"
+description: "Chart the requests a version receives and the entry changes its endpoints serve."
+---
+
+The chart at the bottom of the **Overview** tab shows one of two things for the open version: how often consumers call its endpoints, or how often the entries on its endpoints change. Choose which in the metric selector at the top of the chart.
+
+![Requests over time with the summary figures and the chart](/images/guides/studio/destinations/destination-requests-chart.png)
+
+The controls in the chart header:
+
+- **Requests** / **Updates** — the metric.
+- **All endpoints** — pick one or more endpoints to chart only those. With none picked, every endpoint is shown.
+- **Time range** — **Last 10 minutes**, **Last hour**, **Last 24 hours** (the default), **Last 7 days**, **This month**, or a range of days picked in the calendar. **Last 10 minutes** moves forward every minute.
+- The expand icon opens the chart full screen.
+
+Each endpoint path that was called in the period is a line, in the same colour whichever endpoints you pick. A path that is not in the endpoint list — one that was removed, for example — still gets its own line. The legend under the chart gives each endpoint's total for the period. Rates are shown per minute, per hour or per day, depending on how long the period is.
+
+## Requests
+
+**Requests over time** counts the calls consumers make to each endpoint.
+
+| Figure | How it is counted |
+| --- | --- |
+| **Volume** | Every request in the period, with the average rate |
+| **Success rate** | The share of requests that did not fail. Under it, **errors** counts responses with an HTTP 4xx or 5xx status other than 429, and **rate-limited** counts 429 responses |
+| **Peak** | The highest rate in any single interval, and when it happened |
+
+A version that has never been published cannot be called, so the chart says there are no requests yet.
+
+<Info>
+  The dashboard's top destinations count only successful requests. This chart
+  counts every request, so use it when a destination looks idle on the
+  dashboard but consumers report errors.
+</Info>
+
+## Updates
+
+**Updates over time** counts the entries that changed on each endpoint: added, updated, deleted and expired. Updates are counted on unpublished versions too, so you can watch data arrive before you publish.
+
+| Figure | How it is counted |
+| --- | --- |
+| **Volume** | Entries added, updated, deleted or expired. Under it, how many were added and how many updated |
+| **Effective** | The share of updates that changed the entry. An update that leaves the entry as it was counts as **noop** and lowers this figure |
+| **Removed** | Entries deleted plus entries expired |
+| **Update rate** | The average rate of changes, and the peak with when it happened |
+
+The lines on the chart count changed entries only; noop updates appear in **Effective** but not as lines.
